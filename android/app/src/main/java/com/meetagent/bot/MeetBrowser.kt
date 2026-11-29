@@ -103,10 +103,16 @@ object MeetBrowser {
         // obvious WebView brands — this is the WebView equivalent of the UA string.
         try {
             if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+                fun brand(name: String, major: String, full: String) =
+                    UserAgentMetadata.BrandVersion.Builder()
+                        .setBrand(name)
+                        .setMajorVersion(major)
+                        .setFullVersion(full)
+                        .build()
                 val brands = listOf(
-                    UserAgentMetadata.BrandVersion("Not_A Brand", "24"),
-                    UserAgentMetadata.BrandVersion("Chromium", "131"),
-                    UserAgentMetadata.BrandVersion("Google Chrome", "131"),
+                    brand("Not_A Brand", "24", "24.0.0.0"),
+                    brand("Chromium", "131", "131.0.6778.200"),
+                    brand("Google Chrome", "131", "131.0.6778.200"),
                 )
                 val metadata = UserAgentMetadata.Builder()
                     .setBrandVersionList(brands)
