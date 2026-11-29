@@ -37,7 +37,23 @@ jobs:
 
       - name: Build release APK (R8 + shrinkResources)
         working-directory: android
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: |
+          set +e
+          gradle :app:assembleRelease --no-daemon --stacktrace > build.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            echo "---- build failed, emitting key lines as annotations ----"
+            # Kotlin/javac errors
+            grep -E '^e: |error:|FAILED|What went wrong|Execution failed' build.log | head -n 40 | while IFS= read -r line; do
+              printf '::error::%s\n' "$(printf '%s' "$line" | tr -d '\r' | cut -c1-450)"
+            done
+            # Generic tail so we see context even if grep found nothing
+            tail -n 15 build.log | while IFS= read -r line; do
+              printf '::error::%s\n' "$(printf '%s' "$line" | tr -d '\r' | cut -c1-450)"
+            done
+            exit $RC
+          fi
+          tail -n 5 build.log
 
       - name: Report APK size
         run: |
