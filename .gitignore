@@ -1,0 +1,27 @@
+# ── Meet Agent monorepo ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# Android / Gradle
+.gradle/
+android/.gradle/
+android/**/build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# Backend
+backend/node_modules/
+backend/dist/
+backend/profiles/
+backend/.env
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*

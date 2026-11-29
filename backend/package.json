@@ -1,0 +1,29 @@
+{
+  "name": "meet-agent-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Meet Agent — cloud bot engine (Option A from the blueprint). Joins Google Meet as a signed-in user, streams transcript/chat to the app, and is the foundation for voice AI. Not required for the v0.01 on-device APK.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('src/bot/meet-interceptor.js','dist/bot/meet-interceptor.js')\"",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "playwright-core": "^1.65.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.20.7",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
