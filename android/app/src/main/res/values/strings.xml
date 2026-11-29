@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Meet Agent</string>
-    <string name="version_badge">v0.2.3</string>
+    <string name="version_badge">v0.2.4</string>
 
     <string name="headline">Paste the link.\nWe sit in. You stay in control.</string>
     <string name="subheadline">Drop any Google Meet link — the agent joins muted, and you decide when it leaves.</string>
@@ -22,18 +22,18 @@
     <string name="recent_links">Recent</string>
     <string name="clear">Clear</string>
 
-    <string name="footer">v0.2.3 · Embedded browser — Meet runs inside Meet Agent.\nOn-device · Your Google session · Nothing leaves your phone</string>
+    <string name="footer">v0.2.4 · Embedded browser — Meet runs inside Meet Agent.\nOn-device · Your Google session · Nothing leaves your phone</string>
 
     <!-- First-run disclosure -->
     <string name="disclosure_title">Meet Agent — exactly what it can see</string>
-    <string name="disclosure_body">Meet Agent carries Google Meet inside its own browser, on this device only:\n\n• It shows a real embedded browser scoped to Google hosts (*.google.com) — nothing else is loaded, ever.\n• You sign in with your own Google account on Google’s own page, inside the app — your password never touches Meet Agent.
+    <string name="disclosure_body">Meet Agent carries Google Meet inside its own browser, on this device only:\n\n• It shows a real embedded browser scoped to Google-operated domains (google.com, googleapis.com, gstatic.com, googleusercontent.com) — nothing else is loaded, ever.\n• You sign in with your own Google account on Google’s own page, inside the app — your password never touches Meet Agent.
 • The Google session is saved in the app’s private storage, like cookies in Chrome — Meet Agent keeps no copy of it anywhere.\n• It reads Meet’s on-screen buttons to mute mic &amp; camera and press Join / Leave for you — only during a session you start.\n• It sends nothing to us. There is no Meet Agent server. Your Google account talks only to Google.\n• It can’t see your passwords — sign-in happens on Google’s own page, and Meet Agent never receives them.\n\nWhy Android may still warn: sideloaded apps are not Play-verified, so Play Protect may flag the APK even with no sensitive permissions. The safest install routes are listed under “Having trouble installing?”.</string>
     <string name="disclosure_ack">I understand — continue</string>
     <string name="disclosure_exit">Exit app</string>
 
     <!-- Sideloaded-install help -->
     <string name="help_title">Install (sideloaded apps)</string>
-    <string name="help_body">Play Protect may warn on a sideloaded APK even when the app has no dangerous permissions — that’s Google’s sideload policy, not a bug. Here’s how to get in, from most to least safe:\n\n1) Best — install from Play: publish the app to a Play internal-testing track, or register it on the Android Developer Console for external distribution. Then it installs like any Play app — no warning. See INSTALL.md in the project.\n2) Easy — ADB: with a computer and USB debugging, run: adb install meet-agent-v0.2.3.apk\n3) On the phone: try “Install anyway” on the warning screen (if shown). Meet Agent needs no special permissions, so that’s all there is — pick up at “Sign in with Google”.\n4) Developer options → “Allow apps from unverified developers” (may include a waiting period), then install normally.\n\nNever disable Play Protect globally. Full guide + SHA-256 verification: see INSTALL.md in the project, or the release notes.</string>
+    <string name="help_body">Play Protect may warn on a sideloaded APK even when the app has no dangerous permissions — that’s Google’s sideload policy, not a bug. Here’s how to get in, from most to least safe:\n\n1) Best — install from Play: publish the app to a Play internal-testing track, or register it on the Android Developer Console for external distribution. Then it installs like any Play app — no warning. See INSTALL.md in the project.\n2) Easy — ADB: with a computer and USB debugging, run: adb install meet-agent-v0.2.4.apk\n3) On the phone: try “Install anyway” on the warning screen (if shown). Meet Agent needs no special permissions, so that’s all there is — pick up at “Sign in with Google”.\n4) Developer options → “Allow apps from unverified developers” (may include a waiting period), then install normally.\n\nNever disable Play Protect globally. Full guide + SHA-256 verification: see INSTALL.md in the project, or the release notes.</string>
     <string name="help_close">Got it</string>
 
     <!-- Sign-in screen -->

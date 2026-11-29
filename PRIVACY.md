@@ -10,7 +10,7 @@ _Last updated: 29 November 2026_
 
 ## What the embedded browser can see
 
-The app ships a hardened, in-app browser (a scoped WebView) that loads **Google hosts only** (`*.google.com` over HTTPS). It is used for two things:
+The app ships a hardened, in-app browser (a scoped WebView) that loads **Google-operated domains only** (`google.com`, `googleapis.com`, `gstatic.com`, `googleusercontent.com` — over HTTPS). It is used for two things:
 
 1. **Sign-in** — you pick an account from the standard Android "Sign in with Google" sheet (via Google Play services, which lists the accounts on this phone; Meet Agent receives only the email address you picked — never your password). Sign-in then completes on Google's own official page inside the app (passkey or password). Meet Agent never receives or stores your password.
 2. **Google Meet** — the meeting itself runs inside the app, and Meet Agent reads the on-screen buttons (*Join now*, *Ask to join*, *Mute*, *Leave call*) to mute mic & camera and join/leave on your behalf during a session you started.

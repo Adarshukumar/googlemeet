@@ -76,8 +76,7 @@ object MeetBrowser {
             val fallback = intent.getStringExtra("S.browser_fallback_url")
                 ?: intent.getStringExtra("browser_fallback_url")
             if (!fallback.isNullOrBlank() && fallback.startsWith("https://")) {
-                val host = Uri.parse(fallback).host.orEmpty().lowercase()
-                if (host == "google.com" || host.endsWith(".google.com")) {
+                if (isAllowedHost(Uri.parse(fallback))) {
                     view.loadUrl(fallback)
                     return true
                 }
@@ -90,10 +89,17 @@ object MeetBrowser {
         }
     }
 
-    /** Hosts the agent is allowed to navigate — Google properties only. */
+    /** Hosts the agent is allowed to navigate — Google-operated domains only. */
+    private val ALLOWED_HOST_SUFFIXES = listOf(
+        "google.com",
+        "googleapis.com",
+        "gstatic.com",
+        "googleusercontent.com",
+    )
+
     fun isAllowedHost(uri: Uri): Boolean {
-        val host = uri.host?.lowercase() ?: return false
-        return host == "google.com" || host.endsWith(".google.com")
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return false
+        return ALLOWED_HOST_SUFFIXES.any { host == it || host.endsWith(".$it") }
     }
 
     fun createWebView(
@@ -167,7 +173,9 @@ object MeetBrowser {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url ?: return true
                 val scheme = uri.scheme?.lowercase()
-                // Google pages navigate to https — always fine inside our scope.
+                // Inert blank pages (about:blank) — harmless, let WebView handle them silently.
+                if (scheme == "about") return false
+                // Google-operated domains — always fine inside our scope.
                 if (scheme == "https" && isAllowedHost(uri)) return false
                 // Google's sign-in page hands the *completion* to Google's own service
                 // via intent:// (that's how the account-tap on the chooser page works).
@@ -175,7 +183,12 @@ object MeetBrowser {
                 if (scheme == "intent") {
                     return handleGoogleIntent(activity, view, uri)
                 }
-                Toast.makeText(activity, "Blocked off-Google link: ${uri.host ?: uri.scheme}", Toast.LENGTH_SHORT).show()
+                // Anything else: not a failure of your sign-in — just a link the agent won't follow.
+                Toast.makeText(
+                    activity,
+                    "Google opened a helper link the agent can’t open (${uri.host ?: scheme}) — your sign-in isn’t affected",
+                    Toast.LENGTH_LONG
+                ).show()
                 return true
             }
 

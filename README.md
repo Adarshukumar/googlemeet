@@ -2,13 +2,13 @@
 
 > Paste any `https://meet.google.com/xxx-xxxx-xxx` link → the agent joins the meeting **inside its own embedded browser** (mic & camera muted) → **you** hold the controls: leave anytime, one tap.
 
-Current release: **v0.2.3 — Sign-in that actually completes** ([releases](../../releases/latest)).
+Current release: **v0.2.4 — Sign-in without scary pop-ups** ([releases](../../releases/latest)).
 
 ---
 
-## ✨ What v0.2.3 does
+## ✨ What v0.2.4 does
 
-- **One-browser environment** — Google Meet runs *inside* Meet Agent in a hardened, in-app browser scoped to Google hosts (`*.google.com`, HTTPS only). No external Meet app/window ever opens.
+- **One-browser environment** — Google Meet runs *inside* Meet Agent in a hardened, in-app browser scoped to Google-operated domains (`google.com`, `googleapis.com`, `gstatic.com`, `googleusercontent.com` — HTTPS only). No external Meet app/window ever opens.
 - **Sign in once** — first launch asks you to sign in with Google; the session persists in the app's private cookie storage, like Chrome keeps you signed in. Sign out anytime from the home screen.
 - **Agent drives Meet** — it reads Meet's on-screen buttons to mute mic & camera, dismiss popups, and press **Join now** / **Ask to join** / **Switch here**. Clicks go through real touch events, not fake injected events.
 - **You're in control** — a floating status bar shows live state (`Preparing → Joining → Lobby → In the call → Call ended`), and a big red **Leave meeting** button ends the call whenever you want.
@@ -16,7 +16,7 @@ Current release: **v0.2.3 — Sign-in that actually completes** ([releases](../.
 
 ## 📦 Install
 
-⚠️ **Play Protect may still warn — but not for permissions.** v0.2.3 has no Accessibility/dangerous permissions at all, so the classic "sensitive data" block is gone. Sideloaded APKs that aren't Play-verified can still trip a warning; the full playbook (Play internal testing, Android Developer Console, adb, unverified-apps flow) is in **[INSTALL.md](INSTALL.md)**.
+⚠️ **Play Protect may still warn — but not for permissions.** v0.2.4 has no Accessibility/dangerous permissions at all, so the classic "sensitive data" block is gone. Sideloaded APKs that aren't Play-verified can still trip a warning; the full playbook (Play internal testing, Android Developer Console, adb, unverified-apps flow) is in **[INSTALL.md](INSTALL.md)**.
 
 Short version, on a phone with the warning: **Install anyway** → open app → **Sign in with Google** → paste your Meet link → **Join meeting**. Verify your download with the SHA-256 published in each release's notes.
 
@@ -40,7 +40,7 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, framewor
 
 ```
 .
-├── android/                      # the v0.2.3 APK (Kotlin, XML)
+├── android/                      # the v0.2.4 APK (Kotlin, XML)
 │   └── app/src/main/
 │       ├── java/com/meetagent/bot/
 │       │   ├── MainActivity.kt           # home — Google account card, link input, recents
@@ -51,7 +51,7 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, framewor
 │       │   └── MeetLinkValidator.kt
 │       └── res/                          # hand-rolled vector icons, gradients, themes (no assets)
 ├── backend/                      # Option A cloud bot engine (TypeScript, tested, Docker-ready)
-│   └── …                           #   NOT needed for the v0.2.3 APK — the v0.03+ brain
+│   └── …                           #   NOT needed for the v0.2.4 APK — the v0.03+ brain
 ├── google-meet-ai-agent-blueprint/  # the research & 5-phase plan this app executes
 ├── INSTALL.md                    # install playbook: warning-free routes + sideload steps
 ├── PRIVACY.md                    # what happens to your data (answer: Google only, on-device)
@@ -69,7 +69,8 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, framewor
 - **v0.2.0** — embedded-browser architecture: Meet runs inside Meet Agent; first-run Google sign-in with a saved session; zero dangerous permissions.
 - **v0.2.1** — the "Sign in with Google" account chooser (all on-device Google accounts, one tap) + passkey support (dependency only — the wiring actually landed in v0.2.2); also fixed the v0.2.0 APK self-reporting `versionName` 0.01.1.
 - **v0.2.2** — sign-in that tells you what happened (loud failures, truth-telling account card).
-- **v0.2.3 (this release)** — **sign-in that actually completes.** The Play-services account chooser — which always failed for an unregistered app (Google-side DEVELOPER_ERROR) and could never create the in-app session anyway — is gone. Sign-in is now direct: Google’s own page in the embedded browser with the device-account list, Google’s `intent://` completion hand-off allow-listed to Google packages (tap-your-account can work there), password/passkey fallback, Chrome escape hatch. v0.2.1 could fail silently (chooser error swallowed, no message, no session). Now every failure shows its reason, the account card only claims signed-in when a live Google cookie exists, Google’s built-in-browser refusal is detected with a Chrome escape hatch, Meet itself offers a sign-in dialog instead of dead-ending, and the WebView reports Chrome client-hints + actually performs passkeys.
+- **v0.2.3** — sign-in that actually completes (direct embedded sign-in; chooser removed).
+- **v0.2.4 (this release)** — **no more scary pop-ups during sign-in.** The embedded browser now allows all Google-operated domains (incl. `gstatic.com` / `googleapis.com` — the helper navigations Google makes mid-sign-in), loads inert `about:` pages silently, and anything genuinely out-of-scope is refused with a calm, explanatory message instead of the alarming "Blocked off-Google link" toast. The Play-services account chooser — which always failed for an unregistered app (Google-side DEVELOPER_ERROR) and could never create the in-app session anyway — is gone. Sign-in is now direct: Google’s own page in the embedded browser with the device-account list, Google’s `intent://` completion hand-off allow-listed to Google packages (tap-your-account can work there), password/passkey fallback, Chrome escape hatch. v0.2.1 could fail silently (chooser error swallowed, no message, no session). Now every failure shows its reason, the account card only claims signed-in when a live Google cookie exists, Google’s built-in-browser refusal is detected with a Chrome escape hatch, Meet itself offers a sign-in dialog instead of dead-ending, and the WebView reports Chrome client-hints + actually performs passkeys.
 - v0.03+ — opt-in captions capture, rolling AI summary & action items (Gemini/Groq/OpenAI via backend); voice replies through the cloud engine.
 
 ## ⚠️ Responsible use
