@@ -40,6 +40,12 @@ class InMeetingActivity : Activity(), MeetBotAccessibilityService.BotStateListen
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_in_meeting)
 
+        if (!MeetAgentPrefs.isDisclosureAcknowledged(this)) {
+            Toast.makeText(this, "Please acknowledge the disclosure on the home screen first.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+
         meetUrl = intent.getStringExtra(EXTRA_MEET_URL).orEmpty()
         if (meetUrl.isBlank()) {
             finish()
@@ -108,14 +114,25 @@ class InMeetingActivity : Activity(), MeetBotAccessibilityService.BotStateListen
         try {
             startActivity(meetIntent)
         } catch (_: android.content.ActivityNotFoundException) {
-            // Meet app missing — fall back to the browser (Chrome also works with the service).
-            Toast.makeText(this, R.string.meet_not_installed, Toast.LENGTH_LONG).show()
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (_: android.content.ActivityNotFoundException) {
-                stateSub.text = "No app can open this link. Install Google Meet and try again."
-            }
+            // Meet app missing — offer the Play Store listing instead of falling
+            // back to the browser (the agent only watches the Meet app).
+            showMeetMissingDialog()
         }
+    }
+
+    private fun showMeetMissingDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Google Meet")
+            .setMessage(R.string.meet_not_installed)
+            .setPositiveButton(R.string.get_meet) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.tachyon")))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    stateSub.text = "No app store on this device. Install Google Meet, then try again."
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun confirmLeave() {

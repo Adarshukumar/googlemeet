@@ -4,11 +4,9 @@
     <!-- v0.01 needs NO permissions: it runs on-device and rides the Google account
          already signed into the official Google Meet app. -->
 
+    <!-- Meet Agent talks to exactly one app: Google Meet. Nothing else. -->
     <queries>
-        <!-- Google Meet app -->
         <package android:name="com.google.android.apps.tachyon" />
-        <!-- Optional fallback path: Meet on the web in Chrome -->
-        <package android:name="com.android.chrome" />
     </queries>
 
     <application

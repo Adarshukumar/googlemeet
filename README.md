@@ -1,8 +1,9 @@
-# Meet Agent v0.01 — Google Meet AI Agent (Base)
+# Meet Agent — Google Meet AI Agent (Base)
 
 > Paste any `https://meet.google.com/xxx-xxxx-xxx` link → the agent joins the meeting (mic & camera muted) → **you** hold the controls: leave anytime, one tap.
 
-v0.01 is deliberately one thing only: the **base form**. Link in → join → user-controlled leave. No AI, no chat, no recording yet — those land in v0.02+ (see the [blueprint](google-meet-ai-agent-blueprint/)).
+Current release: **v0.01.1 — Play Protect hardening** ([releases](../../releases/latest)).
+v0.01.x is deliberately one thing only: the **base form**. Link in → join → user-controlled leave. No AI, no chat, no recording yet — those land in v0.02+ (see the [blueprint](google-meet-ai-agent-blueprint/)).
 
 ---
 
@@ -15,14 +16,13 @@ v0.01 is deliberately one thing only: the **base form**. Link in → join → us
 
 ## 📦 Install
 
-Grab the latest APK from [GitHub Releases](../../releases/latest) and sideload it:
+⚠️ **Play Protect warning expected.** Because the APK is sideloaded and uses the Accessibility API, Android shows "this app can request access to sensitive data" and may block installation — for *every* sideloaded app with these permissions, even legitimate ones. The full playbook with the warning-free routes (Play internal testing, Android Developer Console registration, adb, restricted settings) is in **[INSTALL.md](INSTALL.md)**.
 
-1. Open `app-release.apk` on your phone (allow "install unknown apps" for your browser/files app).
-2. Launch **Meet Agent** → tap **Enable** on the Accessibility card → toggle **Meet Agent** on in system settings. *(This is what lets the agent press Join/Leave — it only watches the Meet screen, only during your session.)*
-3. Paste your Meet link → **Join meeting**.
-4. When you're done: **Leave meeting** → the agent presses Leave for you.
+Short version, on a phone with the warning: **Install anyway** → open app → acknowledge the capability disclosure → **App info ⋮ → Allow restricted settings** → **Settings → Accessibility → Meet Agent → ON** → paste your Meet link → **Join meeting**. Verify your download with the SHA-256 published in each release's notes.
 
 Requires: Android 8.0+, Google Meet installed, and your Google account already signed in on the phone (the agent borrows it — exactly like the blueprint's Architecture B).
+
+**Privacy:** the app has no internet permission and sends nothing anywhere — see [PRIVACY.md](PRIVACY.md).
 
 ## 🏗 Build from source
 
@@ -34,7 +34,7 @@ gradle :app:assembleRelease
 # → app/build/outputs/apk/release/app-release.apk
 ```
 
-Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, single ABI of framework code only (no `.so`, no engines). CI prints the APK size on every build.
+Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, single ABI of framework code only (no `.so`, no engines). CI prints the APK size on every build. Release signing via CI secrets — see [docs/SETUP-SIGNING.md](docs/SETUP-SIGNING.md) (until the secrets are set, releases carry an ephemeral signature).
 
 ## 🗂 Repo layout
 
@@ -53,7 +53,11 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, single A
 ├── backend/                      # Option A cloud bot engine (TypeScript, tested, Docker-ready)
 │   └── …                           #   NOT needed for the v0.01 APK — the v0.02+ brain
 ├── google-meet-ai-agent-blueprint/  # the research & 5-phase plan this app executes
-└── .github/workflows/build-apk.yml  # tag v* → build release APK → attach to GitHub Release
+├── INSTALL.md                    # Play Protect playbook: warning-free routes + sideload steps
+├── PRIVACY.md                    # zero-data policy (no internet permission = nothing to collect)
+├── docs/SETUP-SIGNING.md         # one-time release-signing keystore + GitHub secrets setup
+├── tools/make-release-keystore.sh  # openssl-only PKCS12 keystore generator
+└── .github/workflows/build-apk.yml  # tag v* → build, verify (aapt2/apksigner/SHA-256), sign & release
 ```
 
 **v0.01 uses Architecture B** (on-device, zero server, zero sign-in beyond your phone's Google account). The [`backend/`](backend/) is the stealth-Chrome **Option A** engine for when the agent needs to run in the cloud — see `backend/README.md`.

@@ -35,6 +35,33 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
+      - name: Prepare signing keystore
+        run: |
+          set -euo pipefail
+          if [ -n "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=${{ secrets.RELEASE_STORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "::notice::Release signing: using RELEASE_KEYSTORE_BASE64 secret (stable identity)"
+          else
+            # Fallback: ephemeral keystore for this build only. Installs fine, but a
+            # signature mismatch will block updates over older builds — set the secrets
+            # (see docs/SETUP-SIGNING.md) for a stable signing identity.
+            EPHEMERAL_PASS="$(openssl rand -hex 24)"
+            keytool -genkeypair \
+              -keystore "$RUNNER_TEMP/ephemeral.p12" -storetype PKCS12 \
+              -alias meet-agent -keyalg RSA -keysize 2048 -validity 10950 \
+              -storepass "$EPHEMERAL_PASS" -keypass "$EPHEMERAL_PASS" \
+              -dname "CN=Meet Agent ephemeral CI key"
+            echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/ephemeral.p12" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=meet-agent" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "::notice::RELEASE_KEYSTORE_BASE64 secret not set — signed with an EPHEMERAL key for this build only (see docs/SETUP-SIGNING.md)"
+          fi
+
       - name: Build release APK (R8 + shrinkResources)
         working-directory: android
         run: |
@@ -43,11 +70,9 @@ jobs:
           RC=$?
           if [ $RC -ne 0 ]; then
             echo "---- build failed, emitting key lines as annotations ----"
-            # Kotlin/javac errors
             grep -E '^e: |error:|FAILED|What went wrong|Execution failed' build.log | head -n 40 | while IFS= read -r line; do
               printf '::error::%s\n' "$(printf '%s' "$line" | tr -d '\r' | cut -c1-450)"
             done
-            # Generic tail so we see context even if grep found nothing
             tail -n 15 build.log | while IFS= read -r line; do
               printf '::error::%s\n' "$(printf '%s' "$line" | tr -d '\r' | cut -c1-450)"
             done
@@ -55,12 +80,23 @@ jobs:
           fi
           tail -n 5 build.log
 
-      - name: Report APK size
+      - name: Verify APK (badging + signature + SHA-256)
         run: |
           set -euo pipefail
-          ls -lh android/app/build/outputs/apk/release/
-          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
-          echo "APK size: $(stat -c%s "$APK") bytes ($(numfmt --to=iec "$(stat -c%s "$APK")"))"
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          SIZE=$(stat -c%s "$APK")
+          SHA256=$(sha256sum "$APK" | awk '{print $1}')
+          echo "SHA256=$SHA256" >> "$GITHUB_ENV"
+          echo "APK size: $SIZE bytes ($(numfmt --to=iec "$SIZE"))"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -E 'package|versionName|minSdkVersion|targetSdkVersion|uses-permission' | head -n 10 || true
+          echo '---- apksigner ----'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | head -n 6
+          # Surface verification details outside the log viewer (readable via API)
+          printf '::notice::APK sha256=%s\n' "$SHA256"
+          printf '::notice::APK size_bytes=%s\n' "$SIZE"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | head -n 6 | while IFS= read -r line; do
+            printf '::notice::%s\n' "$line"
+          done
 
       - name: Stage versioned APK
         run: |
@@ -83,6 +119,22 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          if [ -f ".github/release-notes/${TAG}.md" ]; then
+            cp ".github/release-notes/${TAG}.md" "$NOTES"
+          else
+            printf 'Meet Agent %s\n' "${TAG#v}" > "$NOTES"
+          fi
+          {
+            echo
+            echo "## Integrity"
+            echo
+            echo "Verify your download before installing:"
+            echo '```bash'
+            echo "sha256sum meet-agent-${TAG}.apk"
+            echo "# expected: ${SHA256}"
+            echo '```'
+          } >> "$NOTES"
           gh release create "$TAG" "android/app/build/outputs/apk/release/meet-agent-${TAG}.apk" \
             --title "Meet Agent ${TAG#v} — Base (Join & Leave)" \
-            --notes-file .github/release-notes/v0.01.md
+            --notes-file "$NOTES"

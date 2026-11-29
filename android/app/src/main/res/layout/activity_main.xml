@@ -235,6 +235,20 @@
                 android:foreground="?android:attr/selectableItemBackground" />
         </LinearLayout>
 
+        <!-- ── install/enable help link ─────────────────────────── -->
+        <TextView
+            android:id="@+id/accessibility_help"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:padding="8dp"
+            android:text="@string/accessibility_help"
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackgroundBorderless" />
+
         <!-- ── recent links ────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"

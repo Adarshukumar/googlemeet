@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var accessibilityButton: Button
     private lateinit var historyContainer: LinearLayout
     private lateinit var clearHistory: TextView
+    private lateinit var accessibilityHelp: TextView
 
     private val prefs by lazy { getSharedPreferences("meet_agent_prefs", Context.MODE_PRIVATE) }
 
@@ -47,6 +48,15 @@ class MainActivity : Activity() {
         accessibilityButton = findViewById(R.id.accessibility_button)
         historyContainer = findViewById(R.id.history_container)
         clearHistory = findViewById(R.id.clear_history)
+        accessibilityHelp = findViewById(R.id.accessibility_help)
+
+        accessibilityHelp.setOnClickListener { showHelpDialog() }
+
+        // First-run capability disclosure — Play Protect treats sideloaded
+        // Accessibility apps as high-risk; we tell the user exactly what the app does.
+        if (!MeetAgentPrefs.isDisclosureAcknowledged(this)) {
+            showDisclosure()
+        }
 
         pasteButton.setOnClickListener { pasteFromClipboard() }
         joinButton.setOnClickListener { attemptJoin() }
@@ -78,11 +88,45 @@ class MainActivity : Activity() {
         updateAccessibilityStatus()
     }
 
+    /**
+     * First-run capability disclosure, modeled on permission-rationale best
+     * practice and Google's Accessibility policy expectations for apps that
+     * rely on the Accessibility API. Non-cancelable: the user must
+     * acknowledge what the app can see, or leave the app.
+     */
+    private fun showDisclosure() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.disclosure_title)
+            .setMessage(R.string.disclosure_body)
+            .setPositiveButton(R.string.disclosure_ack) { dialog, _ ->
+                MeetAgentPrefs.setDisclosureAcknowledged(this)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.disclosure_exit) { _, _ ->
+                finishAffinity()
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    /** Sideloaded-install help: shows the exact Play Protect / restricted-settings steps. */
+    private fun showHelpDialog() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.help_title)
+            .setMessage(R.string.help_body)
+            .setPositiveButton(R.string.help_close, null)
+            .show()
+    }
+
     // ────────────────────────────────────────────────────────────────
     // Join
     // ────────────────────────────────────────────────────────────────
 
     private fun attemptJoin() {
+        if (!MeetAgentPrefs.isDisclosureAcknowledged(this)) {
+            showDisclosure()
+            return
+        }
         val normalized = MeetLinkValidator.normalize(linkInput.text?.toString().orEmpty())
         if (normalized == null) {
             errorText.visibility = View.VISIBLE

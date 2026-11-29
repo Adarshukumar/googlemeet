@@ -12,9 +12,8 @@ import com.meetagent.bot.BotState
  * Meet Agent — on-device meeting agent (v0.01 "Base Form").
  *
  * What it does (and nothing else):
- *  1. Watches ONLY the Google Meet app (com.google.android.apps.tachyon) and
- *     Chrome (https://meet.google.com fallback), and only while a user-started
- *     session is armed.
+ *  1. Watches ONLY the Google Meet app (com.google.android.apps.tachyon), and only
+ *     while a user-started session is armed from inside the app.
  *  2. On the pre-join screen: mutes mic & camera, dismisses consent popups,
  *     then presses "Join now" / "Ask to join" / "Switch here".
  *  3. While in call: reports the IN_CALL state (button "Leave call" visible).
@@ -22,7 +21,7 @@ import com.meetagent.bot.BotState
  *     sheet), then tears the session down.
  *
  * What it never does: reads passwords/2FA, reads chat, records audio, touches
- * anything outside the meeting screen, or acts while disarmed.
+ * anything outside the Meet screen, or acts while disarmed.
  */
 class MeetBotAccessibilityService : AccessibilityService() {
 
@@ -144,7 +143,7 @@ class MeetBotAccessibilityService : AccessibilityService() {
         if (event == null) return
         if (!armed && !pendingLeave) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg != "com.google.android.apps.tachyon" && pkg != "com.android.chrome") return
+        if (pkg != "com.google.android.apps.tachyon") return
         val root = rootInActiveWindow ?: return
         try {
             handleRoot(root)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Meet Agent</string>
-    <string name="version_badge">v0.01</string>
+    <string name="version_badge">v0.01.1</string>
 
     <string name="headline">Paste the link.\nWe sit in. You stay in control.</string>
     <string name="subheadline">Drop any Google Meet link — the agent joins muted, and you decide when it leaves.</string>
@@ -18,11 +18,23 @@
     <string name="accessibility_enable">Enable</string>
     <string name="accessibility_enabled">On — the agent can press buttons for you</string>
     <string name="accessibility_disabled">Off — the agent can’t press Join yet</string>
+    <string name="accessibility_help">Having trouble installing or enabling? Read this first</string>
 
     <string name="recent_links">Recent</string>
     <string name="clear">Clear</string>
 
-    <string name="footer">v0.01 · Base — link in, agent joins, you control leaving.\nRuns on-device · No account needed · Nothing recorded</string>
+    <string name="footer">v0.01.1 · Base — link in, agent joins, you control leaving.\nRuns on-device · No account · No recording · Meet-only access</string>
+
+    <!-- First-run disclosure -->
+    <string name="disclosure_title">Meet Agent — exactly what it can see</string>
+    <string name="disclosure_body">Meet Agent uses Android’s Accessibility Service. Here is exactly what that means:\n\n• It watches ONLY the Google Meet app (never your chats, passwords, bank or any other app).\n• It reads button labels on the meeting screen — Join, Mute, Leave — and presses them for you.\n• The app has NO internet permission and sends nothing anywhere. Nothing is recorded. Nothing leaves this phone.\n• It acts only after you tap “Join meeting”, and only until you tap “Leave meeting”.\n\nWhy Android warns you: Google Play Protect treats every sideloaded app that requests Accessibility as high-risk — even legitimate ones. That warning is expected for this install route and can’t be removed by the app itself. The safest install routes are listed under “Having trouble installing?”.</string>
+    <string name="disclosure_ack">I understand — continue</string>
+    <string name="disclosure_exit">Exit app</string>
+
+    <!-- Sideloaded-install / accessibility help -->
+    <string name="help_title">Install &amp; enable (sideloaded apps)</string>
+    <string name="help_body">Play Protect blocks or warns on sideloaded apps that request Accessibility. That’s Google’s policy, not a bug — here’s how to get in, from most to least safe:\n\n1) Best — install from Play: publish the app to a Play internal-testing track, or register it on the Android Developer Console for external distribution. Then it installs like any Play app — no warning. See INSTALL.md in the project.\n2) Easy — ADB: with a computer and USB debugging, run: adb install meet-agent-v0.01.1.apk\n3) On the phone: try “Install anyway” on the warning screen. Then open Meet Agent → App info (⋮) → “Allow restricted settings” → now enable Accessibility in Settings → Accessibility → Meet Agent.\n4) Developer options → “Allow apps from unverified developers” (may include a waiting period), then install normally.\n\nIf Accessibility says “Restricted setting”: that’s Android 13+ protecting sideloaded apps — the “Allow restricted settings” step above unblocks it. Never enable Accessibility for apps you don’t trust, and never disable Play Protect globally.\n\nFull guide + SHA-256 verification: see INSTALL.md in the project, or the release notes.</string>
+    <string name="help_close">Got it</string>
 
     <!-- In-meeting screen -->
     <string name="in_meeting_title">Meeting session</string>
@@ -45,11 +57,12 @@
     <string name="leave_confirm_no">Stay</string>
     <string name="done">Done</string>
 
-    <string name="meet_not_installed">Google Meet isn’t installed — opening in the browser instead.</string>
+    <string name="meet_not_installed">Google Meet isn’t installed. Install it from the Play Store to use the agent.</string>
+    <string name="get_meet">Get Google Meet</string>
 
     <!-- Accessibility service -->
     <string name="accessibility_service_label">Meet Agent</string>
-    <string name="accessibility_service_description">Meet Agent watches the Google Meet screen only, to press Join, mute the microphone and camera, and confirm Leave when you ask. It never reads passwords, messages or anything outside the meeting screen, and it does nothing unless you started a session from the app.</string>
+    <string name="accessibility_service_description">Meet Agent watches ONLY the Google Meet app, and only while you started a session from the app. It reads on-screen button labels (Join, Mute, Leave) and presses them for you. It never sees your passwords, chats or any other app, and it sends nothing anywhere — the app has no internet permission.</string>
 
     <string name="clipboard_empty">Clipboard is empty</string>
 </resources>
