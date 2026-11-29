@@ -2,21 +2,21 @@
 
 > Paste any `https://meet.google.com/xxx-xxxx-xxx` link → the agent joins the meeting **inside its own embedded browser** (mic & camera muted) → **you** hold the controls: leave anytime, one tap.
 
-Current release: **v0.2.0 — Embedded browser** ([releases](../../releases/latest)).
+Current release: **v0.2.1 — Embedded browser + Google account chooser** ([releases](../../releases/latest)).
 
 ---
 
-## ✨ What v0.2.0 does
+## ✨ What v0.2.1 does
 
 - **One-browser environment** — Google Meet runs *inside* Meet Agent in a hardened, in-app browser scoped to Google hosts (`*.google.com`, HTTPS only). No external Meet app/window ever opens.
 - **Sign in once** — first launch asks you to sign in with Google; the session persists in the app's private cookie storage, like Chrome keeps you signed in. Sign out anytime from the home screen.
 - **Agent drives Meet** — it reads Meet's on-screen buttons to mute mic & camera, dismiss popups, and press **Join now** / **Ask to join** / **Switch here**. Clicks go through real touch events, not fake injected events.
 - **You're in control** — a floating status bar shows live state (`Preparing → Joining → Lobby → In the call → Call ended`), and a big red **Leave meeting** button ends the call whenever you want.
-- **Tiny** — pure native Kotlin, **zero third-party dependencies**, one permission (`INTERNET`). WebView is a system component, so the engine costs the install nothing extra.
+- **Tiny** — native Kotlin + framework APIs + two thin Google client libraries (Play services sign-in sheet, AndroidX WebKit for passkeys), one permission (`INTERNET`).
 
 ## 📦 Install
 
-⚠️ **Play Protect may still warn — but not for permissions.** v0.2.0 has no Accessibility/dangerous permissions at all, so the classic "sensitive data" block is gone. Sideloaded APKs that aren't Play-verified can still trip a warning; the full playbook (Play internal testing, Android Developer Console, adb, unverified-apps flow) is in **[INSTALL.md](INSTALL.md)**.
+⚠️ **Play Protect may still warn — but not for permissions.** v0.2.1 has no Accessibility/dangerous permissions at all, so the classic "sensitive data" block is gone. Sideloaded APKs that aren't Play-verified can still trip a warning; the full playbook (Play internal testing, Android Developer Console, adb, unverified-apps flow) is in **[INSTALL.md](INSTALL.md)**.
 
 Short version, on a phone with the warning: **Install anyway** → open app → **Sign in with Google** → paste your Meet link → **Join meeting**. Verify your download with the SHA-256 published in each release's notes.
 
@@ -40,7 +40,7 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, framewor
 
 ```
 .
-├── android/                      # the v0.2.0 APK (Kotlin, XML, framework-only)
+├── android/                      # the v0.2.1 APK (Kotlin, XML)
 │   └── app/src/main/
 │       ├── java/com/meetagent/bot/
 │       │   ├── MainActivity.kt           # home — Google account card, link input, recents
@@ -51,7 +51,7 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, framewor
 │       │   └── MeetLinkValidator.kt
 │       └── res/                          # hand-rolled vector icons, gradients, themes (no assets)
 ├── backend/                      # Option A cloud bot engine (TypeScript, tested, Docker-ready)
-│   └── …                           #   NOT needed for the v0.2.0 APK — the v0.03+ brain
+│   └── …                           #   NOT needed for the v0.2.1 APK — the v0.03+ brain
 ├── google-meet-ai-agent-blueprint/  # the research & 5-phase plan this app executes
 ├── INSTALL.md                    # install playbook: warning-free routes + sideload steps
 ├── PRIVACY.md                    # what happens to your data (answer: Google only, on-device)
@@ -66,7 +66,8 @@ Size budget: target **≤ 5 MB**, currently R8-shrunk, resource-shrunk, framewor
 
 - **v0.01** — link in, auto-join (muted), user-controlled leave. *Base form.*
 - **v0.01.1** — ~~Accessibility-based~~ Play Protect hardening (superseded).
-- **v0.2.0 (this release)** — embedded-browser architecture: Meet runs inside Meet Agent; first-run Google sign-in with a saved session; zero dangerous permissions.
+- **v0.2.0** — embedded-browser architecture: Meet runs inside Meet Agent; first-run Google sign-in with a saved session; zero dangerous permissions.
+- **v0.2.1 (this release)** — the "Sign in with Google" account chooser (all on-device Google accounts, one tap) + passkey support inside the embedded browser; also fixes the v0.2.0 APK self-reporting `versionName` 0.01.1.
 - v0.03+ — opt-in captions capture, rolling AI summary & action items (Gemini/Groq/OpenAI via backend); voice replies through the cloud engine.
 
 ## ⚠️ Responsible use

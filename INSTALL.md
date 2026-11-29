@@ -1,6 +1,6 @@
 # Installing Meet Agent (and the Play Protect warning)
 
-You're here because installing the release APK showed a **Google Play Protect** warning — or blocked it outright. Meet Agent v0.2.0 declares exactly one permission (**INTERNET**) — no Accessibility, no storage, no contacts, no camera/mic (Meet uses the hardware through the in-app browser at join time, not the app itself). Play Protect may still flag a sideloaded APK simply because it isn't Play-verified. This document explains every legitimate way in.
+You're here because installing the release APK showed a **Google Play Protect** warning — or blocked it outright. Meet Agent v0.2.1 declares exactly one permission (**INTERNET**) — no Accessibility, no storage, no contacts, no camera/mic (Meet uses the hardware through the in-app browser at join time, not the app itself). Play Protect may still flag a sideloaded APK simply because it isn't Play-verified. This document explains every legitimate way in.
 
 Meet Agent's only job: host Google Meet inside its own browser during a session you started, mute mic & camera, press Join/Leave for you, and hand you the red **Leave meeting** button.
 
@@ -25,7 +25,7 @@ Google's 2026 developer-verification program lets apps distributed *outside* Pla
 
 ## Route B — Warning-free: ADB (technical, immediate)
 1. On the phone: enable **Developer options** → **USB debugging**.
-2. Computer: `adb install meet-agent-v0.2.0.apk`
+2. Computer: `adb install meet-agent-v0.2.1.apk`
 3. ADB is a developer-trusted channel; the internet-sideload block does not apply. If an older version was signed with a different key, uninstall it first so the signature matches.
 
 ## Route C — On-device, accepting the warning
@@ -42,7 +42,7 @@ Google's 2026 developer-verification program lets apps distributed *outside* Pla
 Every release publishes a SHA-256 of the APK in its notes. Check yours:
 
 ```bash
-sha256sum meet-agent-v0.2.0.apk
+sha256sum meet-agent-v0.2.1.apk
 ```
 
 Compare with the SHA-256 in the [release notes](../../releases/latest). If it doesn't match, don't install it.

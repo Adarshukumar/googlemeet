@@ -15,10 +15,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 
 /**
  * Meet Agent — home.
- * v0.2.0 "Embedded browser": paste a link → the app itself opens the meeting
+ * v0.2.1 "Embedded browser + Google account chooser": paste a link → the app itself opens the meeting
  * in its own WebView (your signed-in Google session) → you hold the controls.
  */
 class MainActivity : Activity() {
@@ -64,8 +66,9 @@ class MainActivity : Activity() {
         linkInput.addTextChangedListenerCompat { errorText.visibility = View.GONE }
 
         accountButton.setOnClickListener {
-            if (MeetAgentPrefs.isSignedIn(this)) confirmSignOut() else startSignIn()
+            if (MeetAgentPrefs.isSignedIn(this)) confirmSignOut() else googleSignIn()
         }
+        findViewById<TextView>(R.id.account_secondary).setOnClickListener { startSignIn() }
         clearHistory.setOnClickListener {
             prefs.edit().remove(KEY_RECENT).apply()
             renderHistory()
@@ -113,8 +116,66 @@ class MainActivity : Activity() {
     // Google account
     // ────────────────────────────────────────────────────────────────
 
+    /** Primary path: the standard Android "Sign in with Google" account chooser.
+     *  Shows every Google account signed in on this phone — one tap to pick one. */
+    private fun googleSignIn() {
+        val playServicesOk = try {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance()
+                .isGooglePlayServicesAvailable(this) == com.google.android.gms.common.ConnectionResult.SUCCESS
+        } catch (e: Exception) {
+            false
+        }
+        if (!playServicesOk) {
+            Toast.makeText(this, "Google Play services unavailable — use the sign-in page", Toast.LENGTH_LONG).show()
+            startSignIn()
+            return
+        }
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestEmail()
+            .build()
+        startActivityForResult(
+            GoogleSignIn.getClient(this, gso).signInIntent,
+            RC_GOOGLE_SIGN_IN
+        )
+    }
+
+    /** Fallback path: sign in on the embedded browser's Google page. */
     private fun startSignIn() {
         startActivity(Intent(this, SignInActivity::class.java))
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != RC_GOOGLE_SIGN_IN) return
+
+        val task = GoogleSignIn.getSignedInAccountFromIntent(data)
+        if (resultCode == Activity.RESULT_OK && task.isSuccessful) {
+            val email = task.result?.email
+            if (!email.isNullOrBlank()) {
+                MeetAgentPrefs.setAccountEmail(this, email)
+            }
+            MeetAgentPrefs.setSignedIn(this, true)
+            if (!MeetBrowser.hasGoogleSession()) {
+                // Account picked — finish the embedded browser session (Google
+                // still needs one passkey-tap / password on its own page).
+                startActivity(
+                    Intent(this, SignInActivity::class.java)
+                        .putExtra(SignInActivity.EXTRA_EMAIL_HINT, email)
+                )
+            } else {
+                Toast.makeText(this, "Signed in" + (email?.let { " as $it" } ?: ""), Toast.LENGTH_SHORT).show()
+            }
+            refreshAccountCard()
+        } else if (resultCode == Activity.RESULT_CANCELED) {
+            // User dismissed the chooser — nothing to do.
+        } else {
+            Toast.makeText(
+                this,
+                "Google sign-in didn’t complete — opening the sign-in page instead",
+                Toast.LENGTH_LONG
+            ).show()
+            startSignIn()
+        }
     }
 
     private fun confirmSignOut() {
@@ -125,6 +186,9 @@ class MainActivity : Activity() {
             .setPositiveButton("Sign out") { _, _ ->
                 MeetBrowser.signOut()
                 MeetAgentPrefs.signOutLocally(this)
+                try {
+                    GoogleSignIn.getClient(this, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                } catch (e: Exception) { /* browser session already cleared */ }
                 refreshAccountCard()
                 Toast.makeText(this, "Signed out", Toast.LENGTH_SHORT).show()
             }
@@ -142,7 +206,7 @@ class MainActivity : Activity() {
         } else {
             accountStatus.text = getString(R.string.account_signed_out)
             accountStatus.setTextColor(Color.parseColor("#F28B82"))
-            accountButton.text = "Sign in"
+            accountButton.text = "Sign in with Google"
         }
     }
 
@@ -157,8 +221,8 @@ class MainActivity : Activity() {
         }
         val signedIn = MeetAgentPrefs.isSignedIn(this) || MeetBrowser.hasGoogleSession()
         if (!signedIn) {
-            Toast.makeText(this, "Sign in with Google first — it takes 20 seconds", Toast.LENGTH_LONG).show()
-            startSignIn()
+            Toast.makeText(this, "Sign in with Google first", Toast.LENGTH_LONG).show()
+            googleSignIn()
             return
         }
         val normalized = MeetLinkValidator.normalize(linkInput.text?.toString().orEmpty())
@@ -262,6 +326,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val KEY_RECENT = "recent_links"
+        private const val RC_GOOGLE_SIGN_IN = 7101
     }
 }
 
