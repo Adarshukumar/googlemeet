@@ -5,9 +5,11 @@
     <!-- camera body -->
     <path android:fillColor="#8AB4F8"
         android:pathData="M31,42C30.45,42 30,42.45 30,43L30,66C30,66.55 30.45,67 31,67L70,67C70.55,67 71,66.55 71,66L71,58L82,64.5C82.9,65.1 84,64.5 84,63.5L84,45.5C84,44.5 82.9,43.9 82,44.5L71,51L71,42C71,41.45 70.55,41 70,41L31,41Z"/>
-    <!-- lens -->
-    <circle android:cx="49" cy="54" r="7" android:fillColor="#0C1122" />
-    <circle android:cx="49" cy="54" r="3.2" android:fillColor="#1A73E8" />
+    <!-- lens (vector drawables support only <path>, so circles are drawn as two arcs) -->
+    <path android:fillColor="#0C1122"
+        android:pathData="M42,54A7,7 0 1,1 56,54A7,7 0 1,1 42,54Z" />
+    <path android:fillColor="#1A73E8"
+        android:pathData="M45.8,54A3.2,3.2 0 1,1 52.2,54A3.2,3.2 0 1,1 45.8,54Z" />
     <!-- spark -->
     <path android:fillColor="#81C995"
         android:pathData="M80,18L81.5,21.6L85.1,23.1L81.5,24.6L80,28.2L78.5,24.6L74.9,23.1L78.5,21.6Z"/>
