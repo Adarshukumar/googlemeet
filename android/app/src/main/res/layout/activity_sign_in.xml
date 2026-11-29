@@ -86,4 +86,19 @@
         android:textColor="@color/text_faint"
         android:textSize="10sp"
         android:gravity="center" />
+
+    <TextView
+        android:id="@+id/open_chrome"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="14dp"
+        android:gravity="center"
+        android:text="@string/meet_in_chrome"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:textColor="@color/accent_blue"
+        android:background="?android:attr/selectableItemBackground" />
 </LinearLayout>

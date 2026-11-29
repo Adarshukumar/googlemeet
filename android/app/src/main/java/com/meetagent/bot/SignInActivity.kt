@@ -45,6 +45,9 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
             android.widget.FrameLayout.LayoutParams(-1, -1)
         )
         findViewById<View>(R.id.cancel_button).setOnClickListener { finish() }
+        findViewById<View>(R.id.open_chrome).setOnClickListener {
+            MeetBrowser.openExternal(this, "https://meet.google.com")
+        }
 
         val target = emailHint?.let { MeetBrowser.signInUrl(it) } ?: MeetBrowser.SIGN_IN_URL
         webView.loadUrl(target)

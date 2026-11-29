@@ -57,6 +57,39 @@ object MeetBrowser {
     fun signInUrl(hint: String): String =
         SIGN_IN_URL + "&login_hint=" + java.net.URLEncoder.encode(hint, "UTF-8")
 
+    /** Handles intent:// URLs from Google pages — only to Google packages. Returns true (stay in WebView). */
+    private fun handleGoogleIntent(activity: Activity, view: WebView, uri: Uri): Boolean {
+        return try {
+            val intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
+            val pkg = intent.getPackage()
+            val isGoogleTarget =
+                pkg == null || pkg == "com.google.android.gms" || pkg.startsWith("com.google.android.")
+            if (isGoogleTarget && intent.resolveActivity(activity.packageManager) != null) {
+                try {
+                    activity.startActivity(intent)
+                    Toast.makeText(activity, "Completing sign-in with Google…", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(activity, "Couldn’t open Google’s sign-in service", Toast.LENGTH_SHORT).show()
+                }
+                return true
+            }
+            val fallback = intent.getStringExtra("S.browser_fallback_url")
+                ?: intent.getStringExtra("browser_fallback_url")
+            if (!fallback.isNullOrBlank() && fallback.startsWith("https://")) {
+                val host = Uri.parse(fallback).host.orEmpty().lowercase()
+                if (host == "google.com" || host.endsWith(".google.com")) {
+                    view.loadUrl(fallback)
+                    return true
+                }
+            }
+            Toast.makeText(activity, "Blocked that link — sign in with email + password instead", Toast.LENGTH_LONG).show()
+            true
+        } catch (e: Exception) {
+            Toast.makeText(activity, "That sign-in link couldn’t be handled — sign in with email + password instead", Toast.LENGTH_LONG).show()
+            true
+        }
+    }
+
     /** Hosts the agent is allowed to navigate — Google properties only. */
     fun isAllowedHost(uri: Uri): Boolean {
         val host = uri.host?.lowercase() ?: return false
@@ -133,8 +166,16 @@ object MeetBrowser {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url ?: return true
-                if (uri.scheme == "https" && isAllowedHost(uri)) return false
-                Toast.makeText(activity, "Blocked off-Google link: ${uri.host}", Toast.LENGTH_SHORT).show()
+                val scheme = uri.scheme?.lowercase()
+                // Google pages navigate to https — always fine inside our scope.
+                if (scheme == "https" && isAllowedHost(uri)) return false
+                // Google's sign-in page hands the *completion* to Google's own service
+                // via intent:// (that's how the account-tap on the chooser page works).
+                // Allow only hand-offs whose target package is Google's — never arbitrary apps.
+                if (scheme == "intent") {
+                    return handleGoogleIntent(activity, view, uri)
+                }
+                Toast.makeText(activity, "Blocked off-Google link: ${uri.host ?: uri.scheme}", Toast.LENGTH_SHORT).show()
                 return true
             }
 

@@ -6,7 +6,7 @@ _Last updated: 29 November 2026_
 
 ## What the app collects
 
-**Nothing is sent to the developer.** There is no Meet Agent server, no analytics, no crash reporting and no advertising SDK. The only dependencies are two thin Google libraries (Google Play services for the account chooser, AndroidX WebKit for passkeys) — the app talks to exactly one party: **Google**, through the embedded browser you sign into.
+**Nothing is sent to the developer.** There is no Meet Agent server, no analytics, no crash reporting and no advertising SDK. The only dependency is AndroidX WebKit (embedded-browser passkey/client-hint support) — the app talks to exactly one party: **Google**, through the embedded browser you sign into.
 
 ## What the embedded browser can see
 
