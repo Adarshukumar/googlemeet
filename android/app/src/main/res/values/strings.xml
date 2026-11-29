@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meet Agent</string>
+    <string name="version_badge">v0.01</string>
+
+    <string name="headline">Paste the link.\nWe sit in. You stay in control.</string>
+    <string name="subheadline">Drop any Google Meet link — the agent joins muted, and you decide when it leaves.</string>
+
+    <string name="meet_link_label">Google Meet link</string>
+    <string name="meet_link_hint">https://meet.google.com/abc-defg-hij</string>
+    <string name="paste">Paste</string>
+    <string name="join_button">Join meeting</string>
+    <string name="join_note">Mic &amp; camera always join muted</string>
+    <string name="link_error">That doesn’t look like a Meet link. Use https://meet.google.com/xxx-xxxx-xxx</string>
+
+    <string name="accessibility_title">Accessibility access</string>
+    <string name="accessibility_sub">Lets the agent press Join, mute and Leave for you</string>
+    <string name="accessibility_enable">Enable</string>
+    <string name="accessibility_enabled">On — the agent can press buttons for you</string>
+    <string name="accessibility_disabled">Off — the agent can’t press Join yet</string>
+
+    <string name="recent_links">Recent</string>
+    <string name="clear">Clear</string>
+
+    <string name="footer">v0.01 · Base — link in, agent joins, you control leaving.\nRuns on-device · No account needed · Nothing recorded</string>
+
+    <!-- In-meeting screen -->
+    <string name="in_meeting_title">Meeting session</string>
+    <string name="state_idle">Ready</string>
+    <string name="state_opening">Opening Google Meet…</string>
+    <string name="state_pre_join">Finding the Join button…</string>
+    <string name="state_joining">Joining…</string>
+    <string name="state_lobby">Waiting in the lobby — host will admit the agent</string>
+    <string name="state_in_call">In the call</string>
+    <string name="state_in_call_sub">Mic &amp; camera stay muted. You can leave anytime — it’s your call.</string>
+    <string name="state_leaving">Leaving the call…</string>
+    <string name="state_left">Call ended</string>
+    <string name="state_error">Something went wrong</string>
+
+    <string name="return_to_meet">Return to Meet</string>
+    <string name="leave_button">Leave meeting</string>
+    <string name="leave_confirm_title">Leave the meeting?</string>
+    <string name="leave_confirm_message">The agent will press Leave in the Google Meet app and end its session.</string>
+    <string name="leave_confirm_yes">Leave</string>
+    <string name="leave_confirm_no">Stay</string>
+    <string name="done">Done</string>
+
+    <string name="meet_not_installed">Google Meet isn’t installed — opening in the browser instead.</string>
+
+    <!-- Accessibility service -->
+    <string name="accessibility_service_label">Meet Agent</string>
+    <string name="accessibility_service_description">Meet Agent watches the Google Meet screen only, to press Join, mute the microphone and camera, and confirm Leave when you ask. It never reads passwords, messages or anything outside the meeting screen, and it does nothing unless you started a session from the app.</string>
+
+    <string name="clipboard_empty">Clipboard is empty</string>
+</resources>

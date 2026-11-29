@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- base -->
+    <item>
+        <shape>
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="@color/bg_top"
+                android:endColor="@color/bg_bottom" />
+        </shape>
+    </item>
+    <!-- soft radial glow, upper-center — cheap in XML, no assets -->
+    <item>
+        <shape>
+            <gradient
+                android:type="radial"
+                android:gradientRadius="900"
+                android:centerX="0.5"
+                android:centerY="0.16"
+                android:startColor="@color/bg_glow"
+                android:endColor="#000C1122" />
+        </shape>
+    </item>
+</layer-list>
