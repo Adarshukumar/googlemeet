@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- v0.01 needs NO permissions: it runs on-device and rides the Google account
-         already signed into the official Google Meet app. -->
-
-    <!-- Meet Agent talks to exactly one app: Google Meet. Nothing else. -->
-    <queries>
-        <package android:name="com.google.android.apps.tachyon" />
-    </queries>
+    <!-- INTERNET only. No Accessibility, no storage, no contacts, no camera/mic
+         (Meet itself holds the hardware via the in-app browser when you join). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="@string/app_name"
@@ -32,23 +28,13 @@
         </activity>
 
         <activity
-            android:name=".InMeetingActivity"
+            android:name=".SignInActivity"
             android:exported="false"
-            android:launchMode="singleTask" />
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" />
 
-        <service
-            android:name=".accessibility.MeetBotAccessibilityService"
-            android:exported="true"
-            android:enabled="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:label="@string/accessibility_service_label"
-            android:description="@string/accessibility_service_description">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
+        <activity
+            android:name=".MeetingActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" />
     </application>
 </manifest>

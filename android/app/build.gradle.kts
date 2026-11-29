@@ -1,4 +1,4 @@
-// Meet Agent v0.01 — the "Base Form"
+// Meet Agent v0.2.0 — Embedded browser
 // Pure native Kotlin + Android framework APIs. ZERO third-party dependencies,
 // so R8 + resource shrinking can get the release APK down to roughly ~1–2 MB.
 plugins {
@@ -72,6 +72,6 @@ android {
 
 dependencies {
     // Intentionally empty. Kotlin stdlib is included by the Kotlin plugin.
-    // v0.01 runs fully on-device (AccessibilityService + official Meet app),
-    // so no OkHttp / coroutines / AndroidX are required yet. They arrive with v0.02.
+    // v0.2.0 runs fully on-device in its own embedded browser — no third-party
+    // libraries required.
 }

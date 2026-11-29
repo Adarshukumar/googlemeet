@@ -76,11 +76,81 @@
             android:lineSpacingExtra="3dp"
             android:textColor="@color/text_secondary" />
 
+        <!-- ── Google account card ──────────────────────────────── -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/card_bg"
+            android:padding="16dp">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:src="@drawable/ic_account"
+                android:contentDescription="" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/account_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/account_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/account_signed_out"
+                    android:textColor="@color/accent_red"
+                    android:textSize="11.5sp"
+                    android:lineSpacingExtra="2dp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/account_button"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:background="@drawable/btn_ghost"
+                android:text="Sign in"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:textColor="@color/accent_blue"
+                android:minWidth="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:foreground="?android:attr/selectableItemBackground" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/install_help"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:padding="8dp"
+            android:text="@string/install_help"
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:textStyle="bold"
+            android:background="?android:attr/selectableItemBackgroundBorderless" />
+
         <!-- ── link input card ─────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
+            android:layout_marginTop="8dp"
             android:orientation="vertical"
             android:background="@drawable/card_bg"
             android:padding="16dp">
@@ -176,78 +246,6 @@
             android:drawableEnd="@drawable/ic_arrow_right"
             android:drawablePadding="10dp"
             android:foreground="?android:attr/selectableItemBackground" />
-
-        <!-- ── accessibility access card ────────────────────────── -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="@drawable/card_bg"
-            android:padding="16dp">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:src="@drawable/ic_shield"
-                android:contentDescription="" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="12dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/accessibility_title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/accessibility_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/accessibility_disabled"
-                    android:textColor="@color/accent_red"
-                    android:textSize="11.5sp"
-                    android:lineSpacingExtra="2dp" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/accessibility_button"
-                android:layout_width="wrap_content"
-                android:layout_height="42dp"
-                android:background="@drawable/btn_ghost"
-                android:text="@string/accessibility_enable"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textAllCaps="false"
-                android:textColor="@color/accent_blue"
-                android:minWidth="0dp"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:foreground="?android:attr/selectableItemBackground" />
-        </LinearLayout>
-
-        <!-- ── install/enable help link ─────────────────────────── -->
-        <TextView
-            android:id="@+id/accessibility_help"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:padding="8dp"
-            android:text="@string/accessibility_help"
-            android:textSize="12sp"
-            android:textColor="@color/text_secondary"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:background="?android:attr/selectableItemBackgroundBorderless" />
 
         <!-- ── recent links ────────────────────────────────────── -->
         <LinearLayout

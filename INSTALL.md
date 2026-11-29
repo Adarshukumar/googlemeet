@@ -1,8 +1,8 @@
 # Installing Meet Agent (and the Play Protect warning)
 
-You're here because installing the release APK showed **Google Play Protect** warning that this app "can request access to sensitive data", or blocked it outright. This is **expected for sideloaded apps that use Android's Accessibility API** — it happens to WhatsApp mods and corporate automation apps alike. This document explains why, and every legitimate way around it.
+You're here because installing the release APK showed a **Google Play Protect** warning — or blocked it outright. Meet Agent v0.2.0 declares exactly one permission (**INTERNET**) — no Accessibility, no storage, no contacts, no camera/mic (Meet uses the hardware through the in-app browser at join time, not the app itself). Play Protect may still flag a sideloaded APK simply because it isn't Play-verified. This document explains every legitimate way in.
 
-Meet Agent needs Accessibility for exactly one job: pressing **Join / Mute / Leave** in the Google Meet app during a session you started. It declares nothing else: no internet, no storage, no contacts, no SMS, no camera, no microphone (Android passes the OS mic/cam to Meet itself, never to us).
+Meet Agent's only job: host Google Meet inside its own browser during a session you started, mute mic & camera, press Join/Leave for you, and hand you the red **Leave meeting** button.
 
 ---
 
@@ -25,42 +25,36 @@ Google's 2026 developer-verification program lets apps distributed *outside* Pla
 
 ## Route B — Warning-free: ADB (technical, immediate)
 1. On the phone: enable **Developer options** → **USB debugging**.
-2. Computer: `adb install meet-agent-v0.01.1.apk`
-3. ADB is a developer-trusted channel; the internet-sideload block does not apply. Signature must match over v0.01/v0.01.1 — or uninstall first if it doesn't.
+2. Computer: `adb install meet-agent-v0.2.0.apk`
+3. ADB is a developer-trusted channel; the internet-sideload block does not apply. If an older version was signed with a different key, uninstall it first so the signature matches.
 
 ## Route C — On-device, accepting the warning
-1. Download the APK; Play Protect warns.
-2. Tap **More details → Install anyway** (wording varies: "Install anyway" / "Continue"). If it hard-blocks with no such option, use Route B or D.
-3. Open the app → disclosure screen → **I understand**.
-4. Tap **Enable** (Accessibility). If the toggle is **greyed out** with "Restricted setting":
-   - **App info** (long-press the app → ⓘ, or Settings → Apps → Meet Agent) → **⋮ (top-right)** → **Allow restricted settings** → authenticate.
-   - Now Settings → **Accessibility** → Meet Agent works normally.
-5. Paste link → Join.
+1. Download the APK; if Play Protect warns, tap **More details → Install anyway** (wording varies). If it hard-blocks with no such option, use Route B or D.
+2. Open the app → **Sign in with Google** (the session is saved in the app's private storage).
+3. Paste link → **Join meeting**. That's it — there is no permission step to perform.
 
 ## Route D — Developer options advanced flow (some regions)
 **Developer options → Allow apps from unverified developers** → confirm (may carry a waiting period). Install normally afterwards. This setting exists precisely for situations like this; leave it as-is or turn it off after installing.
 
 ---
 
-## Enabling Accessibility after install (Android 13+)
-Android 13+ blocks enabling Accessibility for apps from unknown sources until you explicitly allow it:
-> **Settings → Apps → Meet Agent → ⋮ (top-right) → Allow restricted settings → auth → back → Settings → Accessibility → Meet Agent → toggle ON**
+## Verify what you downloaded
+Every release publishes a SHA-256 of the APK in its notes. Check yours:
 
-The in-app accessibility card deep-links to that settings page.
-
-## Verifying what you downloaded
-Every release publishes its APK's SHA-256 (release notes → **Integrity**):
 ```bash
-sha256sum meet-agent-v0.01.1.apk
-# compare with the value in the release notes
+sha256sum meet-agent-v0.2.0.apk
 ```
-Do **not** disable Play Protect globally, and do not enable Accessibility for apps you don't trust. If the APK hash doesn't match, delete it and report it.
 
-## What Meet Agent does with that power
-- Watches **only** `com.google.android.apps.tachyon` (Meet). Never any other app.
-- Pressing Join / Mute / Leave only — never reading chats, passwords or account screens.
-- No internet permission — it cannot phone home even if it wanted to.
-- See [PRIVACY.md](PRIVACY.md).
+Compare with the SHA-256 in the [release notes](../../releases/latest). If it doesn't match, don't install it.
 
-## Still stuck?
-Open an issue: <https://github.com/Adarshukumar/googlemeet/issues> — include your Android version, exact warning text, and whether Route A/B/C was attempted.
+---
+
+## First-run flow
+1. Open Meet Agent → **Sign in with Google** (official Google sign-in page, inside the app).
+2. The session is saved — you stay signed in across launches.
+3. Paste a `meet.google.com` link → **Join meeting**.
+4. The agent mutes mic & camera and joins (or asks the host, if the meeting is locked).
+5. Red **Leave meeting** button ends it whenever you want.
+
+## Signing out / wiping the session
+Meet Agent home → the **Sign out** button on the Google account card. This clears the saved session cookies and the remembered account email. Uninstalling the app also erases everything it stored.

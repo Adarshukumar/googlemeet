@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- v0.01 exchanges no network traffic. Lock everything down anyway. -->
+    <!-- Meet Agent only ever loads https://*.google.com in its embedded browser.
+         Cleartext is denied outright; system CAs only. -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />

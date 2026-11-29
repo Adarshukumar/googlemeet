@@ -1,0 +1,224 @@
+package com.meetagent.bot
+
+import android.app.Activity
+import android.net.Uri
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+
+/**
+ * Meet Agent's embedded browser — a hardened WebView scoped to Google.
+ *
+ * Design notes:
+ *  - The User-Agent is real Chrome Android (no "; wv)" token) because Google
+ *    rejects sign-in pages inside vanilla WebViews ("disallowed_useragent").
+ *  - Cookies live in the app's private storage — the session persists across
+ *    launches, so the user signs into Google once.
+ *  - Only Google hosts are allowed to load; anything else is refused.
+ *  - Automation (mute / join / leave) is done via injected JS for *reading*
+ *    state, and via real MotionEvents for *clicking* — injected-click JS events
+ *    carry isTrusted=false, but WebView touches are genuine input and Meet
+ *    (like every modern page) can tell the difference.
+ */
+object MeetBrowser {
+
+    const val USER_AGENT =
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro Build/UQ1A.240205.004) " +
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.200 Mobile Safari/537.36"
+
+    const val SIGN_IN_URL =
+        "https://accounts.google.com/ServiceLogin?passive=false" +
+            "&continue=https%3A%2F%2Fmyaccount.google.com%2F" +
+            "&followup=https%3A%2F%2Fmyaccount.google.com%2F"
+
+    /** Hosts the agent is allowed to navigate — Google properties only. */
+    fun isAllowedHost(uri: Uri): Boolean {
+        val host = uri.host?.lowercase() ?: return false
+        return host == "google.com" || host.endsWith(".google.com")
+    }
+
+    fun createWebView(
+        activity: Activity,
+        enableWideViewport: Boolean = true,
+        onProgress: ((Int) -> Unit)? = null,
+    ): WebView {
+        val webView = WebView(activity)
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            loadWithOverviewMode = enableWideViewport
+            useWideViewPort = enableWideViewport
+            setUserAgentString(USER_AGENT)
+            setSupportMultipleWindows(false)
+            setGeolocationEnabled(false)
+            cacheMode = WebSettings.LOAD_DEFAULT
+        }
+        val cookies = CookieManager.getInstance()
+        cookies.setAcceptCookie(true)
+        cookies.setAcceptThirdPartyCookies(webView, true)
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url ?: return true
+                if (uri.scheme == "https" && isAllowedHost(uri)) return false
+                Toast.makeText(activity, "Blocked off-Google link: ${uri.host}", Toast.LENGTH_SHORT).show()
+                return true
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) {
+                    Toast.makeText(activity, "Network error — check your connection", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                CookieManager.getInstance().flush()
+                (activity as? BrowserHost)?.onPageFinished(url)
+            }
+        }
+        webView.webChromeClient = MeetWebChromeClient(activity, onProgress)
+        return webView
+    }
+
+    /** Implemented by activities that host the browser. */
+    interface BrowserHost {
+        fun onPageFinished(url: String?)
+    }
+
+    /** True when a Google session cookie set is present (best-effort, offline). */
+    fun hasGoogleSession(): Boolean {
+        val accounts = CookieManager.getInstance().getCookie("https://accounts.google.com").orEmpty()
+        val meet = CookieManager.getInstance().getCookie("https://meet.google.com").orEmpty()
+        val myaccount = CookieManager.getInstance().getCookie("https://myaccount.google.com").orEmpty()
+        return accounts.contains("SID=") || meet.contains("SID=") || myaccount.contains("SID=")
+    }
+
+    fun flushCookies() = CookieManager.getInstance().flush()
+
+    fun signOut() {
+        CookieManager.getInstance().apply {
+            removeAllCookies(null)
+            flush()
+        }
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // Meet automation — JS for reading, real MotionEvents for clicking
+    // ────────────────────────────────────────────────────────────────
+
+    /** Counts of every signal we care about, as JSON. */
+    const val STATE_JS = """(function(){
+        var norm=function(s){return (s||'').toLowerCase();};
+        var textOf=function(el){return norm((el.getAttribute('aria-label')||'')+' '+(el.innerText||''));};
+        var buttons=function(){return Array.prototype.slice.call(document.querySelectorAll('button,[role="button"]'));};
+        var count=function(re){var n=0;var bs=buttons();for(var i=0;i<bs.length;i++){var e=bs[i];if(e.offsetParent!==null&&re.test(textOf(e)))n++;}return n;};
+        var url='';try{url=location.href;}catch(e){}
+        return JSON.stringify({
+            micOff:count(/turn off microphone|mute microphone/),
+            micOn:count(/turn on microphone|unmute microphone/),
+            camOff:count(/turn off camera|stop video/),
+            camOn:count(/turn on camera|start video/),
+            contNo:count(/continue without (microphone|mic)/),
+            joinNow:count(/join now/),
+            askJoin:count(/ask to join/),
+            switchHere:count(/switch here/),
+            leave:count(/leave call/),
+            gotIt:count(/got it|dismiss/),
+            url:url
+        });
+    })()"""
+
+    /** Bounds of the first visible match for [action], or {"ok":false}. */
+    fun boundsJs(action: String): String = """(function(action){
+        var norm=function(s){return (s||'').toLowerCase();};
+        var textOf=function(el){return norm((el.getAttribute('aria-label')||'')+' '+(el.innerText||''));};
+        var map={
+            micOff:/turn off microphone|mute microphone/,
+            camOff:/turn off camera|stop video/,
+            contNo:/continue without (microphone|mic)/,
+            joinNow:/join now/,
+            askJoin:/ask to join/,
+            switchHere:/switch here/,
+            leave:/leave call/,
+            gotIt:/got it|dismiss/
+        };
+        var re=map[action]; if(!re) return '{"ok":false}';
+        var els=document.querySelectorAll('button,[role="button"]');
+        for(var i=0;i<els.length;i++){
+            var e=els[i]; if(e.offsetParent===null) continue;
+            if(!re.test(textOf(e))) continue;
+            var r=e.getBoundingClientRect(); if(r.width<4||r.height<4) continue;
+            return JSON.stringify({ok:true,x:r.left+r.width/2,y:r.top+r.height/2,vw:window.innerWidth,vh:window.innerHeight});
+        }
+        return '{"ok":false}';
+    })('$action')"""
+
+    /** Synthetic fallback click (used if bounds can't be resolved). */
+    fun clickJs(action: String): String = """(function(action){
+        var norm=function(s){return (s||'').toLowerCase();};
+        var textOf=function(el){return norm((el.getAttribute('aria-label')||'')+' '+(el.innerText||''));};
+        var map={
+            micOff:/turn off microphone|mute microphone/,
+            camOff:/turn off camera|stop video/,
+            contNo:/continue without (microphone|mic)/,
+            joinNow:/join now/,
+            askJoin:/ask to join/,
+            switchHere:/switch here/,
+            leave:/leave call/,
+            gotIt:/got it|dismiss/
+        };
+        var re=map[action]; if(!re) return 'unknown';
+        var els=document.querySelectorAll('button,[role="button"]');
+        for(var i=0;i<els.length;i++){
+            var e=els[i]; if(e.offsetParent===null) continue;
+            if(!re.test(textOf(e))) continue;
+            try { e.click(); return 'ok'; } catch (err) { return 'err'; }
+        }
+        return 'miss';
+    })('$action')"""
+
+    /** Best-effort email scrape from the Google Account page (display only). */
+    const val EMAIL_SCRAPE_JS =
+        "(function(){try{var m=document.querySelector('[data-email]');if(m)return m.getAttribute('data-email')||'';var a=document.title||'';return a.replace('Google Account','').trim();}catch(e){return '';}})()"
+}
+
+/**
+ * Grants mic/cam to Meet origins only — Meet's getUserMedia requests surface
+ * here. Also forwards page progress to [onProgress] (used by the sign-in screen).
+ * Everything else (notifications, geo, yet-unsupported) is denied.
+ */
+class MeetWebChromeClient(
+    private val activity: Activity,
+    private val onProgress: ((Int) -> Unit)? = null,
+) : WebChromeClient() {
+    override fun onProgressChanged(view: WebView?, newProgress: Int) {
+        onProgress?.invoke(newProgress)
+    }
+
+    override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
+        val origin = request.origin?.toString().orEmpty()
+        val isMeet = origin.startsWith("https://meet.google.com")
+        val requested = request.resources.toSet()
+        val wantsMedia = requested.contains(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE) ||
+            requested.contains(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        if (isMeet && wantsMedia) {
+            val media = requested.filter {
+                it == android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                    it == android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE
+            }.toTypedArray()
+            activity.runOnUiThread { request.grant(media) }
+        } else {
+            activity.runOnUiThread { request.deny() }
+        }
+    }
+}

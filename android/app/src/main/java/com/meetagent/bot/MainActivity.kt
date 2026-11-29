@@ -1,12 +1,10 @@
 package com.meetagent.bot
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -19,8 +17,9 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Meet Agent — home screen.
- * v0.01 "Base Form": paste a Google Meet link → agent joins → you control leaving.
+ * Meet Agent — home.
+ * v0.2.0 "Embedded browser": paste a link → the app itself opens the meeting
+ * in its own WebView (your signed-in Google session) → you hold the controls.
  */
 class MainActivity : Activity() {
 
@@ -28,11 +27,11 @@ class MainActivity : Activity() {
     private lateinit var joinButton: Button
     private lateinit var pasteButton: ImageButton
     private lateinit var errorText: TextView
-    private lateinit var accessibilityStatus: TextView
-    private lateinit var accessibilityButton: Button
+    private lateinit var accountStatus: TextView
+    private lateinit var accountButton: Button
     private lateinit var historyContainer: LinearLayout
     private lateinit var clearHistory: TextView
-    private lateinit var accessibilityHelp: TextView
+    private lateinit var installHelp: TextView
 
     private val prefs by lazy { getSharedPreferences("meet_agent_prefs", Context.MODE_PRIVATE) }
 
@@ -44,20 +43,13 @@ class MainActivity : Activity() {
         joinButton = findViewById(R.id.join_button)
         pasteButton = findViewById(R.id.paste_button)
         errorText = findViewById(R.id.error_text)
-        accessibilityStatus = findViewById(R.id.accessibility_status)
-        accessibilityButton = findViewById(R.id.accessibility_button)
+        accountStatus = findViewById(R.id.account_status)
+        accountButton = findViewById(R.id.account_button)
         historyContainer = findViewById(R.id.history_container)
         clearHistory = findViewById(R.id.clear_history)
-        accessibilityHelp = findViewById(R.id.accessibility_help)
+        installHelp = findViewById(R.id.install_help)
 
-        accessibilityHelp.setOnClickListener { showHelpDialog() }
-
-        // First-run capability disclosure — Play Protect treats sideloaded
-        // Accessibility apps as high-risk; we tell the user exactly what the app does.
-        if (!MeetAgentPrefs.isDisclosureAcknowledged(this)) {
-            showDisclosure()
-        }
-
+        installHelp.setOnClickListener { showHelpDialog() }
         pasteButton.setOnClickListener { pasteFromClipboard() }
         joinButton.setOnClickListener { attemptJoin() }
 
@@ -69,31 +61,31 @@ class MainActivity : Activity() {
                 false
             }
         }
-        // Hide the error as soon as the user edits the link.
         linkInput.addTextChangedListenerCompat { errorText.visibility = View.GONE }
 
-        accessibilityButton.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        accountButton.setOnClickListener {
+            if (MeetAgentPrefs.isSignedIn(this)) confirmSignOut() else startSignIn()
         }
         clearHistory.setOnClickListener {
             prefs.edit().remove(KEY_RECENT).apply()
             renderHistory()
         }
 
+        if (!MeetAgentPrefs.isDisclosureAcknowledged(this)) {
+            showDisclosure()
+        }
         renderHistory()
     }
 
     override fun onResume() {
         super.onResume()
-        updateAccessibilityStatus()
+        refreshAccountCard()
     }
 
-    /**
-     * First-run capability disclosure, modeled on permission-rationale best
-     * practice and Google's Accessibility policy expectations for apps that
-     * rely on the Accessibility API. Non-cancelable: the user must
-     * acknowledge what the app can see, or leave the app.
-     */
+    // ────────────────────────────────────────────────────────────────
+    // Disclosure (first run)
+    // ────────────────────────────────────────────────────────────────
+
     private fun showDisclosure() {
         android.app.AlertDialog.Builder(this)
             .setTitle(R.string.disclosure_title)
@@ -109,13 +101,49 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Sideloaded-install help: shows the exact Play Protect / restricted-settings steps. */
     private fun showHelpDialog() {
         android.app.AlertDialog.Builder(this)
             .setTitle(R.string.help_title)
             .setMessage(R.string.help_body)
             .setPositiveButton(R.string.help_close, null)
             .show()
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // Google account
+    // ────────────────────────────────────────────────────────────────
+
+    private fun startSignIn() {
+        startActivity(Intent(this, SignInActivity::class.java))
+    }
+
+    private fun confirmSignOut() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Sign out of Google?")
+            .setMessage("The agent will forget your Google session on this device. You can sign back in anytime.")
+            .setNegativeButton("Stay signed in", null)
+            .setPositiveButton("Sign out") { _, _ ->
+                MeetBrowser.signOut()
+                MeetAgentPrefs.signOutLocally(this)
+                refreshAccountCard()
+                Toast.makeText(this, "Signed out", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun refreshAccountCard() {
+        val signedIn = MeetAgentPrefs.isSignedIn(this) || MeetBrowser.hasGoogleSession()
+        if (signedIn) {
+            if (!MeetAgentPrefs.isSignedIn(this)) MeetAgentPrefs.setSignedIn(this, true)
+            val email = MeetAgentPrefs.accountEmail(this)
+            accountStatus.text = if (!email.isNullOrBlank()) "Signed in as $email" else getString(R.string.account_signed_in)
+            accountStatus.setTextColor(Color.parseColor("#81C995"))
+            accountButton.text = "Sign out"
+        } else {
+            accountStatus.text = getString(R.string.account_signed_out)
+            accountStatus.setTextColor(Color.parseColor("#F28B82"))
+            accountButton.text = "Sign in"
+        }
     }
 
     // ────────────────────────────────────────────────────────────────
@@ -127,14 +155,20 @@ class MainActivity : Activity() {
             showDisclosure()
             return
         }
+        val signedIn = MeetAgentPrefs.isSignedIn(this) || MeetBrowser.hasGoogleSession()
+        if (!signedIn) {
+            Toast.makeText(this, "Sign in with Google first — it takes 20 seconds", Toast.LENGTH_LONG).show()
+            startSignIn()
+            return
+        }
         val normalized = MeetLinkValidator.normalize(linkInput.text?.toString().orEmpty())
         if (normalized == null) {
             errorText.visibility = View.VISIBLE
             return
         }
         saveToHistory(normalized)
-        val intent = Intent(this, InMeetingActivity::class.java).apply {
-            putExtra(InMeetingActivity.EXTRA_MEET_URL, normalized)
+        val intent = Intent(this, MeetingActivity::class.java).apply {
+            putExtra(MeetingActivity.EXTRA_MEET_URL, normalized)
         }
         startActivity(intent)
     }
@@ -149,41 +183,6 @@ class MainActivity : Activity() {
         linkInput.setText(text)
         linkInput.setSelection(text.length)
         errorText.visibility = View.GONE
-    }
-
-    // ────────────────────────────────────────────────────────────────
-    // Accessibility status
-    // ────────────────────────────────────────────────────────────────
-
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        val expected = ComponentName(this, com.meetagent.bot.accessibility.MeetBotAccessibilityService::class.java)
-            .flattenToString()
-        val expectedShort = "$packageName/.accessibility.MeetBotAccessibilityService"
-        val expectedLegacy = "$packageName/${com.meetagent.bot.accessibility.MeetBotAccessibilityService::class.java.name}"
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            ?: return false
-        return enabled.split(':').any { entry ->
-            entry.equals(expected, ignoreCase = true) ||
-                entry.equals(expectedShort, ignoreCase = true) ||
-                entry.equals(expectedLegacy, ignoreCase = true)
-        }
-    }
-
-    private fun updateAccessibilityStatus() {
-        val on = isAccessibilityServiceEnabled()
-        if (on) {
-            accessibilityStatus.text = getString(R.string.accessibility_enabled)
-            accessibilityStatus.setTextColor(Color.parseColor("#81C995"))
-            accessibilityButton.text = "On"
-            accessibilityButton.isEnabled = false
-            accessibilityButton.alpha = 0.55f
-        } else {
-            accessibilityStatus.text = getString(R.string.accessibility_disabled)
-            accessibilityStatus.setTextColor(Color.parseColor("#F28B82"))
-            accessibilityButton.text = getString(R.string.accessibility_enable)
-            accessibilityButton.isEnabled = true
-            accessibilityButton.alpha = 1f
-        }
     }
 
     // ────────────────────────────────────────────────────────────────
