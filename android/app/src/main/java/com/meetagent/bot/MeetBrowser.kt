@@ -10,6 +10,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * Meet Agent's embedded browser — a hardened WebView scoped to Google.
@@ -35,6 +37,10 @@ object MeetBrowser {
         "https://accounts.google.com/ServiceLogin?passive=false" +
             "&continue=https%3A%2F%2Fmyaccount.google.com%2F" +
             "&followup=https%3A%2F%2Fmyaccount.google.com%2F"
+
+    /** Sign-in page pre-filled with [hint] — one-tap when the account has a passkey. */
+    fun signInUrl(hint: String): String =
+        SIGN_IN_URL + "&login_hint=" + java.net.URLEncoder.encode(hint, "UTF-8")
 
     /** Hosts the agent is allowed to navigate — Google properties only. */
     fun isAllowedHost(uri: Uri): Boolean {

@@ -6,13 +6,13 @@ _Last updated: 29 November 2026_
 
 ## What the app collects
 
-**Nothing is sent to the developer.** There is no Meet Agent server, no analytics, no crash reporting, no advertising SDK, and no third-party code of any kind. The app talks to exactly one party: **Google**, through the embedded browser you sign into.
+**Nothing is sent to the developer.** There is no Meet Agent server, no analytics, no crash reporting and no advertising SDK. The only dependencies are two thin Google libraries (Google Play services for the account chooser, AndroidX WebKit for passkeys) — the app talks to exactly one party: **Google**, through the embedded browser you sign into.
 
 ## What the embedded browser can see
 
 The app ships a hardened, in-app browser (a scoped WebView) that loads **Google hosts only** (`*.google.com` over HTTPS). It is used for two things:
 
-1. **Sign-in** — you sign in to Google on Google's own official sign-in page. Your password is typed into Google's page; Meet Agent never receives or stores it.
+1. **Sign-in** — you pick an account from the standard Android "Sign in with Google" sheet (via Google Play services, which lists the accounts on this phone; Meet Agent receives only the email address you picked — never your password). Sign-in then completes on Google's own official page inside the app (passkey or password). Meet Agent never receives or stores your password.
 2. **Google Meet** — the meeting itself runs inside the app, and Meet Agent reads the on-screen buttons (*Join now*, *Ask to join*, *Mute*, *Leave call*) to mute mic & camera and join/leave on your behalf during a session you started.
 
 Google session cookies are stored in the app's **private storage on this device** (the same way Chrome stores them on your phone) so you stay signed in between launches. They are never transmitted anywhere except to Google. You can erase them anytime: **Meet Agent → Sign out** (account card), or uninstall the app.

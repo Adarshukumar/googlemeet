@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Meet Agent</string>
-    <string name="version_badge">v0.2.0</string>
+    <string name="version_badge">v0.2.1</string>
 
     <string name="headline">Paste the link.\nWe sit in. You stay in control.</string>
     <string name="subheadline">Drop any Google Meet link — the agent joins muted, and you decide when it leaves.</string>
@@ -13,30 +13,33 @@
     <string name="link_error">That doesn’t look like a Meet link. Use https://meet.google.com/xxx-xxxx-xxx</string>
 
     <string name="account_title">Google account</string>
-    <string name="account_signed_out">Not signed in — sign in once and Meet Agent remembers</string>
+    <string name="account_signed_out">Not signed in — tap below to pick a Google account</string>
     <string name="account_signed_in">Signed in — session saved on this device</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="account_manual_signin">Trouble? Use the manual sign-in page</string>
     <string name="install_help">Having trouble installing? Read this first</string>
 
     <string name="recent_links">Recent</string>
     <string name="clear">Clear</string>
 
-    <string name="footer">v0.2.0 · Embedded browser — Meet runs inside Meet Agent.\nOn-device · Your Google session · Nothing leaves your phone</string>
+    <string name="footer">v0.2.1 · Embedded browser — Meet runs inside Meet Agent.\nOn-device · Your Google session · Nothing leaves your phone</string>
 
     <!-- First-run disclosure -->
     <string name="disclosure_title">Meet Agent — exactly what it can see</string>
-    <string name="disclosure_body">Meet Agent carries Google Meet inside its own browser, on this device only:\n\n• It shows a real embedded browser scoped to Google hosts (*.google.com) — nothing else is loaded, ever.\n• You sign in with your own Google account — the session is saved in the app’s private storage, like cookies in Chrome.\n• It reads Meet’s on-screen buttons to mute mic &amp; camera and press Join / Leave for you — only during a session you start.\n• It sends nothing to us. There is no Meet Agent server. Your Google account talks only to Google.\n• It can’t see your passwords — sign-in happens on Google’s own page, and Meet Agent never receives them.\n\nWhy Android may still warn: sideloaded apps are not Play-verified, so Play Protect may flag the APK even with no sensitive permissions. The safest install routes are listed under “Having trouble installing?”.</string>
+    <string name="disclosure_body">Meet Agent carries Google Meet inside its own browser, on this device only:\n\n• It shows a real embedded browser scoped to Google hosts (*.google.com) — nothing else is loaded, ever.\n• You sign in with your own Google account — the picker shows the accounts on this phone (Google Play services); sign-in completes on Google’s own page (passkey or password).
+• The Google session is saved in the app’s private storage, like cookies in Chrome — Meet Agent keeps no copy of it anywhere.\n• It reads Meet’s on-screen buttons to mute mic &amp; camera and press Join / Leave for you — only during a session you start.\n• It sends nothing to us. There is no Meet Agent server. Your Google account talks only to Google.\n• It can’t see your passwords — sign-in happens on Google’s own page, and Meet Agent never receives them.\n\nWhy Android may still warn: sideloaded apps are not Play-verified, so Play Protect may flag the APK even with no sensitive permissions. The safest install routes are listed under “Having trouble installing?”.</string>
     <string name="disclosure_ack">I understand — continue</string>
     <string name="disclosure_exit">Exit app</string>
 
     <!-- Sideloaded-install help -->
     <string name="help_title">Install (sideloaded apps)</string>
-    <string name="help_body">Play Protect may warn on a sideloaded APK even when the app has no dangerous permissions — that’s Google’s sideload policy, not a bug. Here’s how to get in, from most to least safe:\n\n1) Best — install from Play: publish the app to a Play internal-testing track, or register it on the Android Developer Console for external distribution. Then it installs like any Play app — no warning. See INSTALL.md in the project.\n2) Easy — ADB: with a computer and USB debugging, run: adb install meet-agent-v0.2.0.apk\n3) On the phone: try “Install anyway” on the warning screen (if shown). Meet Agent needs no special permissions, so that’s all there is — pick up at “Sign in with Google”.\n4) Developer options → “Allow apps from unverified developers” (may include a waiting period), then install normally.\n\nNever disable Play Protect globally. Full guide + SHA-256 verification: see INSTALL.md in the project, or the release notes.</string>
+    <string name="help_body">Play Protect may warn on a sideloaded APK even when the app has no dangerous permissions — that’s Google’s sideload policy, not a bug. Here’s how to get in, from most to least safe:\n\n1) Best — install from Play: publish the app to a Play internal-testing track, or register it on the Android Developer Console for external distribution. Then it installs like any Play app — no warning. See INSTALL.md in the project.\n2) Easy — ADB: with a computer and USB debugging, run: adb install meet-agent-v0.2.1.apk\n3) On the phone: try “Install anyway” on the warning screen (if shown). Meet Agent needs no special permissions, so that’s all there is — pick up at “Sign in with Google”.\n4) Developer options → “Allow apps from unverified developers” (may include a waiting period), then install normally.\n\nNever disable Play Protect globally. Full guide + SHA-256 verification: see INSTALL.md in the project, or the release notes.</string>
     <string name="help_close">Got it</string>
 
     <!-- Sign-in screen -->
-    <string name="signin_title">Sign in to Google</string>
-    <string name="signin_sub">Meet Agent uses the official Google sign-in page</string>
-    <string name="signin_note">Your password is typed on Google’s own page — Meet Agent never sees it. Session stays on this device.</string>
+    <string name="signin_title">Finish signing in</string>
+    <string name="signin_sub">Google’s official page, inside Meet Agent</string>
+    <string name="signin_note">Meet Agent never sees your password — Google’s page handles it (passkey or password). The session stays on this device.</string>
 
     <!-- In-meeting screen -->
     <string name="leave_button">Leave meeting</string>

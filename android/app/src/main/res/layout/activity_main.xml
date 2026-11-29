@@ -123,8 +123,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
                 android:background="@drawable/btn_ghost"
-                android:text="Sign in"
-                android:textSize="13sp"
+                android:text="@string/sign_in_with_google"
+                android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:textAllCaps="false"
                 android:textColor="@color/accent_blue"
@@ -133,6 +133,20 @@
                 android:paddingEnd="18dp"
                 android:foreground="?android:attr/selectableItemBackground" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/account_secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="4dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:layout_marginTop="4dp"
+            android:text="@string/account_manual_signin"
+            android:textSize="11sp"
+            android:textColor="@color/text_faint"
+            android:background="?android:attr/selectableItemBackgroundBorderless" />
 
         <TextView
             android:id="@+id/install_help"

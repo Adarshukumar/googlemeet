@@ -17,10 +17,17 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private var done = false
+    private var emailHint: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_sign_in)
+
+        emailHint = intent.getStringExtra(EXTRA_EMAIL_HINT)?.takeIf { it.contains("@") }
+        if (emailHint != null) {
+            findViewById<android.widget.TextView>(R.id.signin_note).text =
+                "Finishing sign-in for $emailHint — one biometric tap (passkey) or your password."
+        }
 
         progress = findViewById(R.id.progress)
         webView = MeetBrowser.createWebView(
@@ -37,7 +44,8 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
         )
         findViewById<View>(R.id.cancel_button).setOnClickListener { finish() }
 
-        webView.loadUrl(MeetBrowser.SIGN_IN_URL)
+        val target = emailHint?.let { MeetBrowser.signInUrl(it) } ?: MeetBrowser.SIGN_IN_URL
+        webView.loadUrl(target)
     }
 
     override fun onPageFinished(url: String?) {
@@ -65,7 +73,7 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
 
     private fun scrapeEmailAndFinish() {
         webView.evaluateJavascript(MeetBrowser.EMAIL_SCRAPE_JS) { raw ->
-            val email = raw?.trim('"')?.takeIf { it.contains("@") }
+            val email = raw?.trim('"')?.takeIf { it.contains("@") } ?: emailHint
             if (!email.isNullOrBlank()) {
                 MeetAgentPrefs.setAccountEmail(this, email)
             }
@@ -74,5 +82,10 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
             Toast.makeText(this, "Signed in — welcome to Meet Agent", Toast.LENGTH_SHORT).show()
             finish()
         }
+    }
+
+    companion object {
+        /** Pre-select this account on Google's sign-in page (from the account chooser). */
+        const val EXTRA_EMAIL_HINT = "extra_email_hint"
     }
 }
