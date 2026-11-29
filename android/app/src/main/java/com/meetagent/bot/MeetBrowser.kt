@@ -8,8 +8,10 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.content.Intent
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
@@ -38,6 +40,19 @@ object MeetBrowser {
             "&continue=https%3A%2F%2Fmyaccount.google.com%2F" +
             "&followup=https%3A%2F%2Fmyaccount.google.com%2F"
 
+    /** Escape hatch: open [url] in the phone's own browser (full Google session, always works). */
+    fun openExternal(activity: Activity, url: String) {
+        try {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: Exception) {
+            Toast.makeText(activity, "No browser available on this phone", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Returns the visible page text, trimmed — used to spot Google's "browser not supported" block pages. */
+    const val BLOCK_CHECK_JS =
+        "(function(){try{return (document.title||'')+' || '+(document.body?document.body.innerText.slice(0,600):'')}catch(e){return ''}})()"
+
     /** Sign-in page pre-filled with [hint] — one-tap when the account has a passkey. */
     fun signInUrl(hint: String): String =
         SIGN_IN_URL + "&login_hint=" + java.net.URLEncoder.encode(hint, "UTF-8")
@@ -54,7 +69,8 @@ object MeetBrowser {
         onProgress: ((Int) -> Unit)? = null,
     ): WebView {
         val webView = WebView(activity)
-        webView.settings.apply {
+        val webSettings = webView.settings
+        webSettings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
@@ -68,6 +84,41 @@ object MeetBrowser {
             setSupportMultipleWindows(false)
             setGeolocationEnabled(false)
             cacheMode = WebSettings.LOAD_DEFAULT
+        }
+        // Passkeys: let Google sign-in offer a biometric tap inside the embedded
+        // browser when the account has one set up. Guarded — older WebViews just
+        // fall back to password/autofill.
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+                WebSettingsCompat.setWebAuthenticationSupport(
+                    webSettings,
+                    WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
+                )
+            }
+        } catch (e: Throwable) {
+            // Passkeys unavailable on this WebView build — password flow still works.
+        }
+        // Client hints: report ourselves as Chrome, not "Android WebView". Google's
+        // sign-in page checks navigator.userAgentData / sec-ch-ua, and refuses
+        // obvious WebView brands — this is the WebView equivalent of the UA string.
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+                val brands = listOf(
+                    UserAgentMetadata.BrandVersion("Not_A Brand", "24"),
+                    UserAgentMetadata.BrandVersion("Chromium", "131"),
+                    UserAgentMetadata.BrandVersion("Google Chrome", "131"),
+                )
+                val metadata = UserAgentMetadata.Builder()
+                    .setBrandVersionList(brands)
+                    .setMobile(true)
+                    .setPlatform("Android")
+                    .setPlatformVersion("14")
+                    .setModel(android.os.Build.MODEL ?: "Android")
+                    .build()
+                WebSettingsCompat.setUserAgentMetadata(webSettings, metadata)
+            }
+        } catch (e: Throwable) {
+            // Older WebView — page still gets the real Chrome UA string.
         }
         val cookies = CookieManager.getInstance()
         cookies.setAcceptCookie(true)
@@ -140,6 +191,8 @@ object MeetBrowser {
             switchHere:count(/switch here/),
             leave:count(/leave call/),
             gotIt:count(/got it|dismiss/),
+            signIn:count(/^sign in|sign in to continue|open it in chrome/),
+            onAuth:url.indexOf('accounts.google.com')!==-1?1:0,
             url:url
         });
     })()"""

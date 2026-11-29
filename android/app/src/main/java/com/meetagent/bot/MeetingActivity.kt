@@ -1,6 +1,7 @@
 package com.meetagent.bot
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -138,6 +139,24 @@ class MeetingActivity : Activity(), MeetBrowser.BrowserHost {
         val contNo = s.optInt("contNo")
         val leave = s.optInt("leave")
         val gotIt = s.optInt("gotIt")
+        val signInWall = s.optInt("signIn") + s.optInt("onAuth")
+
+        // Meet is showing its sign-in wall — Google needs you to trust this session.
+        if (signInWall > 0 && !joinPressed) {
+            if (now - lastPopupAt > 8_000) {
+                lastPopupAt = now
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Google sign-in needed")
+                    .setMessage("Meet can’t let you in until Google trusts this session — sign in (it takes a few seconds), then come back and paste the link.")
+                    .setPositiveButton("Sign in now") { _, _ ->
+                        startActivity(Intent(this, SignInActivity::class.java))
+                        finish()
+                    }
+                    .setNegativeButton("Stay", null)
+                    .show()
+            }
+            return
+        }
 
         // In call? The Leave control exists only inside the call UI.
         if (leave > 0) {

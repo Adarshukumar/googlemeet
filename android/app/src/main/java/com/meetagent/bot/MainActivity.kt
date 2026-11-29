@@ -69,6 +69,9 @@ class MainActivity : Activity() {
             if (MeetAgentPrefs.isSignedIn(this)) confirmSignOut() else googleSignIn()
         }
         findViewById<TextView>(R.id.account_secondary).setOnClickListener { startSignIn() }
+        findViewById<TextView>(R.id.meet_in_chrome).setOnClickListener {
+            MeetBrowser.openExternal(this, "https://meet.google.com")
+        }
         clearHistory.setOnClickListener {
             prefs.edit().remove(KEY_RECENT).apply()
             renderHistory()
@@ -154,24 +157,36 @@ class MainActivity : Activity() {
             if (!email.isNullOrBlank()) {
                 MeetAgentPrefs.setAccountEmail(this, email)
             }
-            MeetAgentPrefs.setSignedIn(this, true)
             if (!MeetBrowser.hasGoogleSession()) {
-                // Account picked — finish the embedded browser session (Google
-                // still needs one passkey-tap / password on its own page).
+                // Account picked — the actual session is created on Google's own page.
+                Toast.makeText(this, "Finishing sign-in for ${email ?: "your account"}…", Toast.LENGTH_SHORT).show()
                 startActivity(
                     Intent(this, SignInActivity::class.java)
                         .putExtra(SignInActivity.EXTRA_EMAIL_HINT, email)
                 )
             } else {
+                MeetAgentPrefs.setSignedIn(this, true)
                 Toast.makeText(this, "Signed in" + (email?.let { " as $it" } ?: ""), Toast.LENGTH_SHORT).show()
             }
             refreshAccountCard()
         } else if (resultCode == Activity.RESULT_CANCELED) {
-            // User dismissed the chooser — nothing to do.
+            // Dismissed, or Google refused silently — never stay silent about it.
+            val code = (task.exception as? com.google.android.gms.common.api.ApiException)?.statusCode
+            if (code != null) {
+                Toast.makeText(
+                    this,
+                    "Google sign-in couldn’t complete (error $code) — opening the sign-in page instead",
+                    Toast.LENGTH_LONG
+                ).show()
+                startSignIn()
+            } else {
+                Toast.makeText(this, "Sign-in dismissed", Toast.LENGTH_SHORT).show()
+            }
         } else {
+            val code = (task.exception as? com.google.android.gms.common.api.ApiException)?.statusCode
             Toast.makeText(
                 this,
-                "Google sign-in didn’t complete — opening the sign-in page instead",
+                "Google sign-in failed (error ${code ?: resultCode}) — opening the sign-in page instead",
                 Toast.LENGTH_LONG
             ).show()
             startSignIn()
@@ -196,15 +211,17 @@ class MainActivity : Activity() {
     }
 
     private fun refreshAccountCard() {
-        val signedIn = MeetAgentPrefs.isSignedIn(this) || MeetBrowser.hasGoogleSession()
-        if (signedIn) {
-            if (!MeetAgentPrefs.isSignedIn(this)) MeetAgentPrefs.setSignedIn(this, true)
+        val hasSession = MeetBrowser.hasGoogleSession()
+        if (hasSession) {
+            MeetAgentPrefs.setSignedIn(this, true)
             val email = MeetAgentPrefs.accountEmail(this)
-            accountStatus.text = if (!email.isNullOrBlank()) "Signed in as $email" else getString(R.string.account_signed_in)
+            accountStatus.text = if (!email.isNullOrBlank()) "✓ Signed in as $email" else "✓ Google session active"
             accountStatus.setTextColor(Color.parseColor("#81C995"))
             accountButton.text = "Sign out"
         } else {
-            accountStatus.text = getString(R.string.account_signed_out)
+            val wasSigned = MeetAgentPrefs.isSignedIn(this)
+            accountStatus.text = if (wasSigned) "Session not found — please sign in again"
+                else getString(R.string.account_signed_out)
             accountStatus.setTextColor(Color.parseColor("#F28B82"))
             accountButton.text = "Sign in with Google"
         }
@@ -219,9 +236,8 @@ class MainActivity : Activity() {
             showDisclosure()
             return
         }
-        val signedIn = MeetAgentPrefs.isSignedIn(this) || MeetBrowser.hasGoogleSession()
-        if (!signedIn) {
-            Toast.makeText(this, "Sign in with Google first", Toast.LENGTH_LONG).show()
+        if (!MeetBrowser.hasGoogleSession()) {
+            Toast.makeText(this, "First sign in with Google (top card) — Meet only works once Google trusts you", Toast.LENGTH_LONG).show()
             googleSignIn()
             return
         }

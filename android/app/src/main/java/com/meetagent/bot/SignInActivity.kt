@@ -6,6 +6,7 @@ import android.view.View
 import android.webkit.WebView
 import android.widget.ProgressBar
 import android.widget.Toast
+import org.json.JSONArray
 
 /**
  * One-time Google sign-in, right inside Meet Agent's embedded browser.
@@ -17,6 +18,7 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private var done = false
+    private var blockedDialogShown = false
     private var emailHint: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +54,61 @@ class SignInActivity : Activity(), MeetBrowser.BrowserHost {
         progress.visibility = View.GONE
         MeetBrowser.flushCookies()
         checkSignedIn(url)
+        detectBlockedPage()
+    }
+
+    /** Google serves "this browser may not be secure" pages to WebViews it dislikes.
+     *  If we land on one, say so — loudly — and offer the guaranteed path. */
+    private fun detectBlockedPage() {
+        if (done || blockedDialogShown) return
+        webView.evaluateJavascript(MeetBrowser.BLOCK_CHECK_JS) { raw ->
+            val text = decodeJsString(raw).lowercase()
+            if (text.isBlank() || done || blockedDialogShown) return@evaluateJavascript
+            val blocked = listOf(
+                "this browser or app may not be secure",
+                "this browser isn’t supported",
+                "this browser isn't supported",
+                "browser isn’t supported",
+                "browser isn't supported",
+                "isn’t supported",
+                "not supported in this",
+                "couldn’t verify",
+                "disallowed_useragent",
+                "unsupported browser",
+                "webview"
+            ).any { text.contains(it) }
+            if (blocked) {
+                blockedDialogShown = true
+                showBlockedDialog()
+            }
+        }
+    }
+
+    private fun decodeJsString(raw: String?): String {
+        val s = raw?.trim().orEmpty()
+        if (s.isEmpty() || s == "null") return ""
+        return try {
+            if (s.startsWith("\"")) JSONArray("[$s]").getString(0) else s
+        } catch (e: Exception) {
+            s
+        }
+    }
+
+    private fun showBlockedDialog() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Google blocked the built-in sign-in")
+            .setMessage(
+                "Google refuses to complete sign-in inside this app’s built-in browser on this device. " +
+                    "That’s a Google-side rule, not something Meet Agent can change.\n\n" +
+                    "• Continue in Chrome — always works, but the meeting opens outside Meet Agent.\n" +
+                    "• Or press Cancel and retry here — typing your email and password manually sometimes gets through."
+            )
+            .setPositiveButton("Continue in Chrome") { _, _ ->
+                MeetBrowser.openExternal(this, "https://meet.google.com")
+            }
+            .setNegativeButton("Try again here", null)
+            .setCancelable(false)
+            .show()
     }
 
     override fun onDestroy() {

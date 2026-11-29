@@ -13,8 +13,8 @@ android {
         applicationId = "com.meetagent.bot"
         minSdk = 26 // Android 8.0+ — adaptive icons, Oreo config APIs
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.1"
+        versionCode = 5
+        versionName = "0.2.2"
 
         // Strips ~80 unused language packs from resources
         resourceConfigurations += listOf("en")

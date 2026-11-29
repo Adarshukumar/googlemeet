@@ -25,6 +25,8 @@ Google session cookies are stored in the app's **private storage on this device*
 
 Meeting links you paste (max 5) are kept in the app's private storage as recent-links history until you tap **Clear** in the app or uninstall it.
 
+If Google’s sign-in refuses the built-in browser on your device, the app offers a “Continue in Chrome” escape hatch; choosing it opens `meet.google.com` in your phone’s default browser — from then on the session lives in Chrome, not in Meet Agent. Nothing changes about what Meet Agent itself collects (nothing).
+
 ## What you share with Google
 
 When you use Meet Agent, your meeting and sign-in happen with Google under Google's terms — Meet Agent takes no position on your use of Google. It does not strengthen, weaken, or replace your relationship with Google.
