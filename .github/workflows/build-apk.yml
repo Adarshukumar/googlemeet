@@ -101,9 +101,13 @@ jobs:
       - name: Stage versioned APK
         run: |
           set -euo pipefail
+          # Branch names can contain '/' (e.g. workflow_dispatch on a feature branch);
+          # flatten them for the file name. Releases are always cut from tags,
+          # whose names carry no slash, so tag builds are unaffected.
           TAG="${GITHUB_REF_NAME:-v0.01-dev}"
+          SAFE_TAG="$(printf '%s' "$TAG" | tr '/' '-')"
           cd android/app/build/outputs/apk/release
-          cp app-release.apk "meet-agent-${TAG}.apk"
+          cp app-release.apk "meet-agent-${SAFE_TAG}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
