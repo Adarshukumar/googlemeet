@@ -173,8 +173,12 @@ object MeetBrowser {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url ?: return true
                 val scheme = uri.scheme?.lowercase()
-                // Inert blank pages (about:blank) — harmless, let WebView handle them silently.
-                if (scheme == "about") return false
+                // Inert pages Google's own page spawns (blank helpers, in-page scripts,
+                // object/blob URLs) — load them, they're Google's content, they can never
+                // navigate anywhere on their own.
+                if (scheme == "about" || scheme == "javascript" || scheme == "blob" || scheme == "data") {
+                    return false
+                }
                 // Google-operated domains — always fine inside our scope.
                 if (scheme == "https" && isAllowedHost(uri)) return false
                 // Google's sign-in page hands the *completion* to Google's own service
@@ -183,12 +187,17 @@ object MeetBrowser {
                 if (scheme == "intent") {
                     return handleGoogleIntent(activity, view, uri)
                 }
-                // Anything else: not a failure of your sign-in — just a link the agent won't follow.
-                Toast.makeText(
-                    activity,
-                    "Google opened a helper link the agent can’t open (${uri.host ?: scheme}) — your sign-in isn’t affected",
-                    Toast.LENGTH_LONG
-                ).show()
+                // Real web page outside the Google scope? Refuse it and say so — once.
+                if (scheme == "https" || scheme == "http") {
+                    Toast.makeText(
+                        activity,
+                        "Google opened a link the agent won’t follow (${uri.host ?: scheme}) — your sign-in isn’t affected",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return true
+                }
+                // Anything else (mailto:, market:, content:, …) — silently refuse;
+                // it's never something you can act on.
                 return true
             }
 
