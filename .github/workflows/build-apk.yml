@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Prepare signing keystore
         run: |
@@ -88,13 +88,13 @@ jobs:
           SHA256=$(sha256sum "$APK" | awk '{print $1}')
           echo "SHA256=$SHA256" >> "$GITHUB_ENV"
           echo "APK size: $SIZE bytes ($(numfmt --to=iec "$SIZE"))"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -E 'package|versionName|minSdkVersion|targetSdkVersion|uses-permission' | head -n 10 || true
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | grep -E 'package|versionName|minSdkVersion|targetSdkVersion|uses-permission' | head -n 10 || true
           echo '---- apksigner ----'
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | head -n 6
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | head -n 6
           # Surface verification details outside the log viewer (readable via API)
           printf '::notice::APK sha256=%s\n' "$SHA256"
           printf '::notice::APK size_bytes=%s\n' "$SIZE"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | head -n 6 | while IFS= read -r line; do
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | head -n 6 | while IFS= read -r line; do
             printf '::notice::%s\n' "$line"
           done
 

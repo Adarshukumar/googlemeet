@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.meetagent.bot"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.meetagent.bot"
