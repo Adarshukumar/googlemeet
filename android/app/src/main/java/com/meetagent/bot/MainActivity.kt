@@ -15,8 +15,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 
 /**
  * Meet Agent — home.
@@ -68,7 +66,6 @@ class MainActivity : Activity() {
         accountButton.setOnClickListener {
             if (MeetAgentPrefs.isSignedIn(this)) confirmSignOut() else googleSignIn()
         }
-        findViewById<TextView>(R.id.account_secondary).setOnClickListener { startSignIn() }
         findViewById<TextView>(R.id.meet_in_chrome).setOnClickListener {
             MeetBrowser.openExternal(this, "https://meet.google.com")
         }
@@ -119,78 +116,9 @@ class MainActivity : Activity() {
     // Google account
     // ────────────────────────────────────────────────────────────────
 
-    /** Primary path: the standard Android "Sign in with Google" account chooser.
-     *  Shows every Google account signed in on this phone — one tap to pick one. */
+    /** The embedded sign-in IS the sign-in: Google's own page, right here in the app. */
     private fun googleSignIn() {
-        val playServicesOk = try {
-            com.google.android.gms.common.GoogleApiAvailability.getInstance()
-                .isGooglePlayServicesAvailable(this) == com.google.android.gms.common.ConnectionResult.SUCCESS
-        } catch (e: Exception) {
-            false
-        }
-        if (!playServicesOk) {
-            Toast.makeText(this, "Google Play services unavailable — use the sign-in page", Toast.LENGTH_LONG).show()
-            startSignIn()
-            return
-        }
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestEmail()
-            .build()
-        startActivityForResult(
-            GoogleSignIn.getClient(this, gso).signInIntent,
-            RC_GOOGLE_SIGN_IN
-        )
-    }
-
-    /** Fallback path: sign in on the embedded browser's Google page. */
-    private fun startSignIn() {
         startActivity(Intent(this, SignInActivity::class.java))
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != RC_GOOGLE_SIGN_IN) return
-
-        val task = GoogleSignIn.getSignedInAccountFromIntent(data)
-        if (resultCode == Activity.RESULT_OK && task.isSuccessful) {
-            val email = task.result?.email
-            if (!email.isNullOrBlank()) {
-                MeetAgentPrefs.setAccountEmail(this, email)
-            }
-            if (!MeetBrowser.hasGoogleSession()) {
-                // Account picked — the actual session is created on Google's own page.
-                Toast.makeText(this, "Finishing sign-in for ${email ?: "your account"}…", Toast.LENGTH_SHORT).show()
-                startActivity(
-                    Intent(this, SignInActivity::class.java)
-                        .putExtra(SignInActivity.EXTRA_EMAIL_HINT, email)
-                )
-            } else {
-                MeetAgentPrefs.setSignedIn(this, true)
-                Toast.makeText(this, "Signed in" + (email?.let { " as $it" } ?: ""), Toast.LENGTH_SHORT).show()
-            }
-            refreshAccountCard()
-        } else if (resultCode == Activity.RESULT_CANCELED) {
-            // Dismissed, or Google refused silently — never stay silent about it.
-            val code = (task.exception as? com.google.android.gms.common.api.ApiException)?.statusCode
-            if (code != null) {
-                Toast.makeText(
-                    this,
-                    "Google sign-in couldn’t complete (error $code) — opening the sign-in page instead",
-                    Toast.LENGTH_LONG
-                ).show()
-                startSignIn()
-            } else {
-                Toast.makeText(this, "Sign-in dismissed", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            val code = (task.exception as? com.google.android.gms.common.api.ApiException)?.statusCode
-            Toast.makeText(
-                this,
-                "Google sign-in failed (error ${code ?: resultCode}) — opening the sign-in page instead",
-                Toast.LENGTH_LONG
-            ).show()
-            startSignIn()
-        }
     }
 
     private fun confirmSignOut() {
@@ -201,9 +129,6 @@ class MainActivity : Activity() {
             .setPositiveButton("Sign out") { _, _ ->
                 MeetBrowser.signOut()
                 MeetAgentPrefs.signOutLocally(this)
-                try {
-                    GoogleSignIn.getClient(this, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
-                } catch (e: Exception) { /* browser session already cleared */ }
                 refreshAccountCard()
                 Toast.makeText(this, "Signed out", Toast.LENGTH_SHORT).show()
             }
@@ -342,7 +267,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val KEY_RECENT = "recent_links"
-        private const val RC_GOOGLE_SIGN_IN = 7101
     }
 }
 

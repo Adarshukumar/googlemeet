@@ -13,8 +13,8 @@ android {
         applicationId = "com.meetagent.bot"
         minSdk = 26 // Android 8.0+ — adaptive icons, Oreo config APIs
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.2.2"
+        versionCode = 6
+        versionName = "0.2.3"
 
         // Strips ~80 unused language packs from resources
         resourceConfigurations += listOf("en")
@@ -70,11 +70,8 @@ android {
 }
 
 dependencies {
-    // Kotlin stdlib comes with the plugin. Two thin Google client libraries only:
-    //  - play-services-auth: the standard "Sign in with Google" bottom sheet that
-    //    lists the Google accounts signed in on this phone (no permissions needed).
-    //  - androidx.webkit: WebView passkey support so an account with a passkey
-    //    completes sign-in with a biometric tap inside the embedded browser.
-    implementation("com.google.android.gms:play-services-auth:21.3.0")
+    // Kotlin stdlib comes with the plugin. One thin Google client library:
+    //  - androidx.webkit: makes the embedded browser report itself as Chrome
+    //    (client hints) and enables passkeys for Google sign-in inside it.
     implementation("androidx.webkit:webkit:1.12.1")
 }
